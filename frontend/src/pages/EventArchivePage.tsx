@@ -44,13 +44,14 @@ type ArchRow = {
   year: string;
 };
 
-function rowsFor(fmt: Format, archived: PublicPost[], locale: Locale): ArchRow[] {
+function rowsFor(fmt: Format, archived: PublicPost[], locale: Locale, demo: boolean): ArchRow[] {
   const real = archived
     .filter((event) => event.eventKind === fmt.kind)
     .map((event) => ({
       ...pastRowFrom(event, locale),
       year: event.startsAt ? String(berlinDay(event.startsAt).getFullYear()) : "",
     }));
+  if (!demo) return real;
   const statics = staticPast(fmt.key, locale).map((row) => ({ ...row, year: "2026" }));
   if (!real.length) return statics;
   // Editions with a kept record (photos, protocol, recipes) always stay listed,
@@ -77,7 +78,7 @@ export function EventArchivePage() {
 
   const events = useMemo(() => sortEvents(posts.data?.events ?? []), [posts.data]);
   const next = nextEventFor(fmt, events);
-  const rows = rowsFor(fmt, posts.data?.archivedEvents ?? [], locale);
+  const rows = rowsFor(fmt, posts.data?.archivedEvents ?? [], locale, data.isDemo);
   const badge = badgeParts(next?.startsAt ?? null, locale);
   const blurb = archiveBlurb(fmt.key, locale) ?? fmt.desc;
 

@@ -2,7 +2,7 @@ import { Link } from "react-router-dom";
 
 import { EmptyState, ErrorState, Loading } from "../components/ui";
 import { useData } from "../data/DataProviderContext";
-import { KaraokeEventFeature } from "../features/karaoke/KaraokePublicPage";
+import { sortEvents, whenLabel } from "./eventFormats";
 import { useAsync } from "../hooks/useAsync";
 import { useLocale } from "../i18n/LocaleContext";
 
@@ -15,17 +15,17 @@ export function KaraokePage() {
   if (posts.loading) return <Loading />;
   if (posts.error || !posts.data) return <ErrorState error={posts.error} onRetry={posts.reload} />;
 
-  const karaokeEvent = posts.data.events.find((event) => event.eventKind === "karaoke");
+  const karaokeEvent = sortEvents(posts.data.events).find((event) => event.eventKind === "karaoke");
 
   return (
     <>
       <header className="page-hero karaoke-hero">
-        <h1>{de ? "Song-Warteschlange" : "Song Queue"}</h1>
+        <h1>Karaoke</h1>
         <p>{de ? "Wünsch dir einen Song und verfolge deinen Platz in der Warteschlange." : "Request a song and track your spot in the queue."}</p>
       </header>
 
       {karaokeEvent ? (
-        <KaraokeEventFeature eventSlug={karaokeEvent.slug} eventTitle={karaokeEvent.title.full} />
+        <p><Link to={`/events/${karaokeEvent.slug}`}>{karaokeEvent.title.full} · {whenLabel(karaokeEvent.startsAt, locale)}</Link></p>
       ) : (
         <EmptyState>
           <p>

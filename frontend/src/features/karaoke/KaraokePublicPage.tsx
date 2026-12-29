@@ -22,7 +22,7 @@ function loadTrackedIds(): string[] {
   }
 }
 
-function TrackedRequests({ refreshKey, de }: { refreshKey: number; de: boolean }) {
+function TrackedRequests({ refreshKey, de, eventSlug }: { eventSlug: string; refreshKey: number; de: boolean }) {
   const data = useData();
   const batchCount = Math.max(
     1,
@@ -33,10 +33,10 @@ function TrackedRequests({ refreshKey, de }: { refreshKey: number; de: boolean }
       const ids = loadTrackedIds();
       return ids.length ? data.trackKaraokeRequests(ids) : Promise.resolve({ items: [], missing: [] });
     },
-    deps: [data, refreshKey],
+    deps: [data, refreshKey, eventSlug],
     intervalMs: QUEUE_POLL_MS * batchCount,
   });
-  const entries = tracked.data?.items ?? [];
+  const entries = tracked.data?.items.filter(item => item.eventSlug === eventSlug) ?? [];
   const missing = tracked.data?.missing ?? [];
 
   const removeMissing = () => {
@@ -230,7 +230,7 @@ export function KaraokeEventFeature({ eventSlug, eventTitle }: { eventSlug: stri
             )}
           </div>
           <div style={{ marginTop: 16 }} id="karaoke-tracked">
-            <TrackedRequests refreshKey={refreshKey} de={de} />
+            <TrackedRequests eventSlug={eventSlug} refreshKey={refreshKey} de={de} />
           </div>
         </div>
       </div>

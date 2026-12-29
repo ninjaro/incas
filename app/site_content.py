@@ -136,6 +136,13 @@ SITE_OFFERS = {
                 "event_kind": "dance",
                 "description": "Learn beginner-friendly dance steps and stay to practise together.",
             },
+            {
+                "title": "Karaoke",
+                "url": "/karaoke",
+                "icon": "music",
+                "event_kind": "karaoke",
+                "description": "Choose a song and sing solo or with friends.",
+            },
         ],
         "forms": [
             {
@@ -143,7 +150,7 @@ SITE_OFFERS = {
                 "url": "/language-tandem",
             },
             {
-                "title": "Suggest an International Tuesday",
+                "title": "Suggest a Country Evening",
                 "url": "/suggest-event?kind=country_evening",
             },
             {
@@ -228,6 +235,13 @@ SITE_OFFERS = {
                 "event_kind": "dance",
                 "description": "Lerne anfängerfreundliche Tanzschritte und übe anschließend gemeinsam weiter.",
             },
+            {
+                "title": "Karaoke",
+                "url": "/karaoke",
+                "icon": "music",
+                "event_kind": "karaoke",
+                "description": "Wähle ein Lied und sing allein oder mit Freunden.",
+            },
         ],
         "forms": [
             {
@@ -235,7 +249,7 @@ SITE_OFFERS = {
                 "url": "/language-tandem",
             },
             {
-                "title": "Internationalen Dienstag vorschlagen",
+                "title": "Länderabend vorschlagen",
                 "url": "/suggest-event?kind=country_evening",
             },
             {
@@ -534,7 +548,7 @@ SITE_PAGES = {
 
     <div class="p-4 border-start border-4 border-primary bg-body-tertiary rounded-2">
         <h3 class="h5 mb-2">How it works</h3>
-        <p class="mb-0">Café Lingua takes place on selected Tuesday evenings announced in the event calendar. You can meet students with different native languages, join language tables, ask questions and practise in a friendly setting.</p>
+        <p class="mb-0">Café Lingua takes place monthly, usually in the second week. You can meet students with different native languages, join language tables, ask questions and practise in a friendly setting.</p>
     </div>
 
     <section>
@@ -621,7 +635,7 @@ SITE_PAGES = {
 
     <div class="p-4 border-start border-4 border-primary bg-body-tertiary rounded-2">
         <h3 class="h5 mb-2">When and where does it take place?</h3>
-        <p class="mb-1"><strong class="text-primary-emphasis">Tuesday evenings, usually starting at 8 pm</strong></p>
+        <p class="mb-1"><strong class="text-primary-emphasis">Tuesday evenings, usually starting at 8 pm on the lower ground floor</strong></p>
         <p class="mb-0">Check the event calendar for the next confirmed date and format.</p>
         <p class="mb-0">Humboldt-Haus, Pontstraße 41</p>
     </div>
@@ -1179,7 +1193,7 @@ SITE_PAGES = {
 
     <div class="p-4 border-start border-4 border-primary bg-body-tertiary rounded-2">
         <h3 class="h5 mb-2">So funktioniert es</h3>
-        <p class="mb-0">Café Lingua findet an ausgewählten Dienstagabenden statt, die im Eventkalender angekündigt werden. Dort kannst du mit Muttersprachler:innen in kleinen Gruppen deine Fremdsprache anwenden und verbessern.</p>
+        <p class="mb-0">Café Lingua findet monatlich statt, meist in der zweiten Woche. Dort kannst du mit Muttersprachler:innen in kleinen Gruppen deine Fremdsprache anwenden und verbessern.</p>
     </div>
 
     <section>
@@ -1266,7 +1280,7 @@ SITE_PAGES = {
 
     <div class="p-4 border-start border-4 border-primary bg-body-tertiary rounded-2">
         <h3 class="h5 mb-2">Wann und wo findet er statt?</h3>
-        <p class="mb-1"><strong class="text-primary-emphasis">Dienstagabends, normalerweise ab 20:00 Uhr</strong></p>
+        <p class="mb-1"><strong class="text-primary-emphasis">Dienstagabends, meist ab 20:00 Uhr im UG</strong></p>
         <p class="mb-0">Den nächsten bestätigten Termin und das Format findest du im Eventkalender.</p>
         <p class="mb-0">Humboldt-Haus, Pontstraße 41</p>
     </div>

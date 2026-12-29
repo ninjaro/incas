@@ -1,5 +1,6 @@
+import { sortEvents, whenLabel } from "./eventFormats";
 import { useCallback, useEffect, type CSSProperties, type MouseEvent } from "react";
-import { useLocation, useNavigate, useParams } from "react-router-dom";
+import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 
 import type { ContentPageResponse, ContentSection } from "../api/types";
 import { Loading } from "../components/ui";
@@ -51,7 +52,18 @@ export function ContentNotFound() {
   );
 }
 
+function NextOccurrence({ kind }: { kind: string }) {
+  const data = useData();
+  const { locale } = useLocale();
+  const posts = useAsync(() => data.getPublicPosts(), [data]);
+  const next = sortEvents(posts.data?.events ?? []).find(event => event.eventKind === kind && event.isLive && event.startsAt);
+  if (!next) return null;
+  return <p>{locale === "de" ? "Nächster Termin" : "Next date"} · <Link to={`/events/${next.slug}`}>{next.title.full} · {whenLabel(next.startsAt, locale)}</Link></p>;
+}
+
 export function ContentArticle({ page }: { page: ContentPageResponse }) {
+  const { site } = useLocale();
+  const kind = page.section === "offers" && site?.offers.pages.find(offer => offer.to === "/offers/" + page.slug)?.eventKind;
   const navigate = useNavigate();
   const { hash } = useLocation();
 
@@ -121,6 +133,7 @@ export function ContentArticle({ page }: { page: ContentPageResponse }) {
         onClick={handleContentClick}
         dangerouslySetInnerHTML={{ __html: page.bodyHtml }}
       />
+      {kind && <NextOccurrence kind={kind} />}
       {page.form ? (
         <section id="page-form" className="embedded-page-form" aria-label={`${page.title} form`}>
           {page.form.type === "suggest_event" ? (

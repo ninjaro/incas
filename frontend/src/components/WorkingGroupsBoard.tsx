@@ -1,3 +1,4 @@
+import { Link } from "react-router-dom";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 
@@ -64,7 +65,7 @@ const GROUP_SOURCES: WorkingGroupSource[] = [
     ],
     slip: {
       lines: [
-        { en: "Tuesdays, 7:00 PM at Humboldt-Haus", de: "Dienstags, 19:00 Uhr im Humboldt-Haus" },
+        { en: "Selected Tuesdays, usually 8 PM at Humboldt-Haus (lower ground floor)", de: "Ausgewählte Dienstage, meist 20 Uhr im Humboldt-Haus (UG)" },
         { en: "Café Lingua once a month, all languages welcome.", de: "Café Lingua einmal im Monat, alle Sprachen willkommen." },
       ],
       strong: { en: "Always happy to have new hosts", de: "Neue Gastgeber*innen sind immer willkommen" },
@@ -152,6 +153,20 @@ const GROUP_SOURCES: WorkingGroupSource[] = [
         { en: "Everyone brings something from home.", de: "Alle bringen etwas von zu Hause mit." },
       ],
       strong: { en: "Kitchen hands very welcome", de: "Helfende Hände in der Küche sehr willkommen" },
+    },
+  },
+  {
+    key: "incas-active", icon: "ic-signpost",
+    title: { en: "INCAS Active", de: "INCAS Active" },
+    blurb: { en: "Sports and outdoor activities in and around Aachen.", de: "Sport und Outdoor-Aktivitäten in und um Aachen." },
+    caption: { en: "out and about", de: "gemeinsam unterwegs" },
+    bullets: [
+      { en: "Plans group activities from climbing to ice skating", de: "Plant Gruppenaktivitäten vom Klettern bis zum Eislaufen" },
+      { en: "Coordinates venues and meeting points", de: "Koordiniert Orte und Treffpunkte" },
+    ],
+    slip: {
+      lines: [{ en: "Have an idea for an outing?", de: "Eine Idee für einen Ausflug?" }],
+      strong: { en: "Tell us at the team meeting", de: "Erzähl uns beim Teamtreffen davon" },
     },
   },
   {
@@ -245,6 +260,7 @@ function FlyerContent({ group, open, onToggle, onClose }: { group: WorkingGroupF
             <ul>
               {group.bullets.map((bullet) => <li key={bullet}>{bullet}</li>)}
             </ul>
+            {group.key === "incas-active" && <Link to="/offers/incas-active">{de ? "Zum Angebot" : "Explore INCAS Active"}</Link>}
             {de ? (
               <p className="wg-contact">
                 Lust mitzumachen? Komm zum Teamtreffen <strong>dienstags um 19:00 Uhr</strong> im Humboldt-Haus

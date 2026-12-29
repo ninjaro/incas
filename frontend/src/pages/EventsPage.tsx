@@ -416,7 +416,7 @@ export function EventsPage() {
       .filter((event) => event.eventKind === fmt.kind)
       .slice(0, 4)
       .map((event) => pastRowFrom(event, locale));
-    return real.length ? real : staticPast(fmt.key, locale);
+    return real.length || !data.isDemo ? real : staticPast(fmt.key, locale);
   };
 
   const openRegisterFor = (fmt: Format) => {

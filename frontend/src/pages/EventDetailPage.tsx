@@ -67,7 +67,7 @@ export function EventDetailPage() {
         <section className="event-detail-main">
           <EventDescription bodyHtml={event.bodyHtml ?? ""} summary={event.summary} />
           {event.map ? <EventMap config={event.map} /> : null}
-          {event.eventKind === "karaoke" ? <KaraokeEventFeature eventSlug={event.slug} eventTitle={event.title.full} /> : null}
+          {event.eventKind === "karaoke" && event.isLive ? <KaraokeEventFeature key={event.slug} eventSlug={event.slug} eventTitle={event.title.full} /> : null}
           {event.registration ? <EventRegistrationForm key={event.slug} event={event} /> : null}
         </section>
         <aside className="event-detail-aside">
