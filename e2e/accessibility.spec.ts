@@ -106,3 +106,23 @@ test("Contact selected and focused states remain semantically distinct", async (
   const outline = await general.evaluate((element) => getComputedStyle(element).outlineStyle);
   expect(outline).not.toBe("none");
 });
+
+test("only an authorized session can use the dark appearance and minutes editor", async ({ page }) => {
+  await page.goto("/#/wiki");
+  await expect(page.locator(".wiki-content, .color-scheme-toggle")).toHaveCount(0);
+  await unlockDemoAdmin(page);
+  await page.locator(".color-scheme-toggle").first().click();
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+  await page.goto("/#/admin/minutes");
+  await page.getByRole("button", { name: "New minutes" }).click();
+  await page.getByLabel("Title", { exact: true }).fill("July meeting");
+  await page.getByRole("textbox", { name: "Minutes" }).fill("Agenda");
+  await page.getByRole("button", { name: "Save for the team" }).click();
+  await expect(page.getByRole("button", { name: "July meeting" })).toBeVisible();
+  await page.goto("/#/admin/forms");
+  await page.locator(".admin-content").waitFor();
+  await expectNoA11yViolations(page);
+  await page.goto("/#/calendar?previewTheme=public-grid");
+  await page.locator(".is-public-grid .has-events").first().click();
+  await expectNoA11yViolations(page);
+});

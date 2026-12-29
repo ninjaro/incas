@@ -27,7 +27,7 @@ test("landing, calendar, event detail, locale, and appearance remain in the SPA"
 
 test("About navigation, route focus, and section boundaries are canonical", async ({ page }) => {
   await page.goto("/#/about/team");
-  const disclosure = page.locator(".site-nav-group-disclosure");
+  const disclosure = page.locator('[data-nav-group="Team"]');
   await disclosure.click();
   await expect(disclosure).toHaveAttribute("aria-expanded", "true");
   await expect(page.locator('.site-nav-links [aria-current="page"]')).toHaveCount(1);
@@ -174,7 +174,7 @@ test("access-key activation cleans the URL after body-based unlock", async ({ pa
 test("public cards expose one descriptive primary link", async ({ page }) => {
   await page.goto("/#/offers");
   const offerCards = page.locator(".offers-card");
-  await expect(offerCards).toHaveCount(9);
+  await expect(offerCards).toHaveCount(10);
   for (let index = 0; index < await offerCards.count(); index += 1) {
     const card = offerCards.nth(index);
     await expect(card.locator(".card-primary-link")).toHaveCount(1);
@@ -208,13 +208,10 @@ test("free registration confirms without checkout", async ({ page }) => {
 });
 
 test("karaoke request is scoped to its event and remains trackable", async ({ page }) => {
-  await page.goto("/#/calendar");
-  let karaoke = page.locator('.cal-chip[href*="karaoke-night"]');
-  for (let month = 0; month < 4 && (await karaoke.count()) === 0; month += 1) {
-    await page.getByRole("button", { name: "Next" }).click();
-    karaoke = page.locator('.cal-chip[href*="karaoke-night"]');
-  }
-  await karaoke.first().click();
+  await page.goto("/#/offers");
+  await page.locator(".offers-grid").getByRole("link", { name: "Karaoke" }).click();
+  await expect(page.getByRole("heading", { name: "Your requests" })).toHaveCount(0);
+  await page.locator('main a[href*="/events/karaoke-night"]').click();
   await page.getByLabel("Your name or nickname").fill("Browser Singer");
   await page.getByLabel("Song title").fill("Browser Song");
   await page.getByRole("button", { name: "Send my request" }).click();
@@ -244,4 +241,49 @@ test("@mobile mobile menu overlays content and closes after navigation", async (
   await page.getByRole("link", { name: "Events", exact: true }).click();
   await expect(page).toHaveURL(/#\/events/);
   await expect(page.locator(".site-nav-menu-toggle")).toHaveAttribute("aria-expanded", "false");
+});
+
+test("the generic letter starts blank and keeps the selected trip through status and recovery", async ({ page }) => {
+  await page.goto("/#/events#register");
+  const picker = page.locator(".letter-sheet select").first();
+  await expect(picker).toHaveValue("");
+  await expect(page.getByLabel("First name")).toHaveCount(0);
+  const slug = await picker.locator("option").filter({ hasText: "International Weekend" }).first().getAttribute("value");
+  await picker.selectOption(slug!);
+  await expect(page).toHaveURL(new RegExp("event=" + slug + "#register"));
+  await expect(page.getByLabel("Meal preference")).toHaveCount(0);
+  const submit = async () => {
+    await page.getByLabel("First name").fill("Test");
+    await page.getByLabel("Last name").fill("Visitor");
+    await page.getByLabel("Email", { exact: false }).first().fill("test@example.org");
+    await page.getByLabel("Occupation").fill("Apprentice");
+    await page.getByRole("button", { name: "Submit registration" }).click();
+  };
+  await submit();
+  await expect(page).toHaveURL(/registrations\/APP-/);
+  await expect(page.getByText("Test Visitor", { exact: false }).first()).toBeVisible();
+  await page.goBack();
+  await expect(picker).toHaveValue(slug!);
+  await submit();
+  await page.getByRole("button", { name: "Email my registration link" }).click();
+  await expect(page.getByText(/matching active registration/)).toBeVisible();
+});
+
+test("Café Lingua visits stay open and only confirmed languages appear on the offer", async ({ page }) => {
+  await unlockDemoAdmin(page);
+  await page.goto("/#/offers/cafe-lingua");
+  await page.locator('.content-page a[href*="/events/cafe-lingua-"]').click();
+  await expect(page.getByText("No registration needed to attend.")).toBeVisible();
+  await page.locator("summary").filter({ hasText: "Tutor a language table" }).click();
+  await page.locator('input[name="email"]').fill("dutch@example.org");
+  await page.locator('input[name="language"]').fill("Dutch");
+  await page.locator('input[name="fluent"]').check();
+  await page.getByRole("button", { name: "Offer to tutor" }).click();
+  await expect(page.getByText(/contact you by email/)).toBeVisible();
+  await page.goto("/#/admin/cafe-tutors");
+  await page.getByRole("button", { name: "Confirm", exact: true }).click();
+  await expect(page.getByRole("button", { name: "Undo confirmation" })).toBeVisible();
+  await page.goto("/#/offers/cafe-lingua");
+  await expect(page.locator(".language-harbour")).toHaveText("Dutch");
+  await expect(page.getByText("dutch@example.org")).toHaveCount(0);
 });
