@@ -1,3 +1,4 @@
+import type { MeetingMinute } from "../api/types";
 import { http } from "../api/client";
 import type {
   AdminPost,
@@ -140,6 +141,22 @@ export class ApiDataProvider implements DataProvider {
   getThemeAudit(page?: string) {
     const query = page ? `?page=${encodeURIComponent(page)}` : "";
     return http.get<{ entries: ThemeAuditEntry[] }>(`/admin/theme-audit${query}`);
+  }
+
+  getMinutes() {
+    return http.get<MeetingMinute[]>("/admin/minutes");
+  }
+
+  saveMinutes(id: number | null, title: string, html: string, attachment?: File) {
+    const body = new FormData();
+    body.set("title", title);
+    body.set("html", html);
+    if (attachment) body.set("attachment", attachment);
+    return http.upload<MeetingMinute>(id ? "/admin/minutes/" + id : "/admin/minutes", body);
+  }
+
+  refreshOverview(month: string) {
+    return http.post<AdminPost>("/admin/posts/monthly-overview", { month });
   }
 
   getAdminPosts(params?: { status?: string; page?: number }) {

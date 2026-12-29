@@ -22,7 +22,7 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
   if (init.method && init.method !== "GET") {
     // Custom header doubles as CSRF protection; see backend app/api docs.
     headers.set("X-INCAS-Api", "1");
-    headers.set("Content-Type", "application/json");
+    if (!(init.body instanceof FormData)) headers.set("Content-Type", "application/json");
   }
 
   const response = await fetch(`/api/v1${path}`, {
@@ -45,6 +45,7 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
 
 export const http = {
   get: <T>(path: string) => request<T>(path),
+  upload: <T>(path: string, body: FormData) => request<T>(path, { method: "POST", body }),
   post: <T>(path: string, data?: unknown) =>
     request<T>(path, { method: "POST", body: JSON.stringify(data ?? {}) }),
   put: <T>(path: string, data?: unknown) =>

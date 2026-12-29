@@ -1,3 +1,4 @@
+import type { MeetingMinute } from "../api/types";
 import type {
   AdminPost,
   AdminPayment,
@@ -79,6 +80,10 @@ export interface DataProvider {
     note?: string,
   ): Promise<{ publicTheme: string; forcedAt: string; nextChangeAt: string }>;
   getThemeAudit(page?: string): Promise<{ entries: ThemeAuditEntry[] }>;
+
+  getMinutes(): Promise<MeetingMinute[]>;
+  saveMinutes(id: number | null, title: string, html: string, attachment?: File): Promise<MeetingMinute>;
+  refreshOverview(month: string): Promise<AdminPost>;
 
   getAdminPosts(params?: { status?: string; page?: number }): Promise<AdminPostsResponse>;
   getAdminPost(id: number): Promise<AdminPost>;

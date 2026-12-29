@@ -727,6 +727,33 @@ function TemplatesTab({ onUse }: { onUse: (post: AdminPost) => void }) {
   );
 }
 
+function MonthlyOverview({ refresh }: { refresh: () => void }) {
+  const data = useData();
+  const de = useCurrentLocale() === "de";
+  const [month, setMonth] = useState(() => toDateTimeLocal(new Date()).slice(0, 7));
+  const [result, setResult] = useState("");
+  const [busy, setBusy] = useState(false);
+  return (
+    <form className="btn-row" onSubmit={async event => {
+      event.preventDefault();
+      setBusy(true);
+      try {
+        const post = await data.refreshOverview(month);
+        setResult((de ? "Aktualisiert: " : "Updated: ") + post.title);
+        refresh();
+      } catch {
+        setResult(de ? "Aktualisierung fehlgeschlagen." : "Refresh failed.");
+      } finally {
+        setBusy(false);
+      }
+    }}>
+      <label>{de ? "Angeheftete Monatsübersicht" : "Pinned monthly overview"} <input type="month" required value={month} onChange={event => setMonth(event.target.value)} /></label>
+      <button type="submit" className="btn btn-outline btn-sm" disabled={busy}>{de ? "Erstellen / Aktualisieren" : "Create / Refresh"}</button>
+      <span role="status">{result}</span>
+    </form>
+  );
+}
+
 export function PostsPanel() {
   const data = useData();
   const [filter, setFilter] = useState<PostStatus | "all">("all");
@@ -783,6 +810,7 @@ export function PostsPanel() {
             <TemplatesTab onUse={(post) => setEditing(post)} />
           ) : (
             <>
+              <MonthlyOverview refresh={posts.reload} />
               <div className="filter-buttons" role="group" aria-label={de ? "Beitragsstatus" : "Post status"}>
                 {STATUS_FILTERS.map((status) => (
                   <button

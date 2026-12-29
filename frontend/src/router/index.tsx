@@ -87,7 +87,7 @@ const routes = [
       { path: "/events", element: <EventsPage /> },
       { path: "/events/archive", element: <EventArchivePage /> },
       { path: "/events/archive/:record", element: <EventRecordPage /> },
-      { path: "/wiki", element: <WikiPage /> },
+      { path: "/wiki", element: <Navigate to="/admin/minutes" replace /> },
       { path: "/karaoke", element: <KaraokePage /> },
       {
         path: "/about",
@@ -118,6 +118,7 @@ const routes = [
         element: <AdminLayout />,
         children: [
           { index: true, element: <DashboardPage /> },
+          { path: "minutes", element: <RequireCapability capability="minutes"><WikiPage /></RequireCapability> },
           {
             path: "posts",
             element: (

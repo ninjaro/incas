@@ -1,3 +1,5 @@
+import type { MeetingMinute } from "../api/types";
+import { fromDateTimeLocal, toDateTimeLocal } from "../utils/datetime";
 import { acceptsApplications } from "../domain/registration";
 import type {
   AdminPost,
@@ -61,6 +63,7 @@ class DemoError extends ApiError {
 
 const CAPABILITY_LABELS: Record<string, string> = {
   posts: "Posts and Events",
+  minutes: "Meeting Minutes",
   event_registrations: "Event Registrations (Full)",
   event_registrations_view: "Event Registrations (View)",
   event_registrations_checkin: "Event Registrations (Check-in)",
@@ -431,6 +434,47 @@ export class DemoDataProvider implements DataProvider {
     return {
       entries: page ? this.themeAudit.filter((entry) => entry.pageId === page) : this.themeAudit,
     };
+  }
+
+  private minutes: MeetingMinute[] = [{
+    id: 1, title: "Demo · INCAS", html: "<p>Demo meeting · Café Lingua</p>",
+    updatedAt: new Date().toISOString(), attachment: null,
+  }];
+
+  async getMinutes() {
+    this.require("minutes");
+    return [...this.minutes];
+  }
+
+  async saveMinutes(id: number | null, title: string, html: string, attachment?: File) {
+    this.require("minutes");
+    const previous = this.minutes.find(item => item.id === id);
+    if (attachment && previous?.attachment) URL.revokeObjectURL(previous.attachment);
+    const minute = {
+      id: id ?? this.nextId++, title, html: sanitizeRichHtml(html), updatedAt: new Date().toISOString(),
+      attachment: attachment ? URL.createObjectURL(attachment) : previous?.attachment ?? null,
+    };
+    this.minutes = [minute, ...this.minutes.filter(item => item.id !== id)];
+    return minute;
+  }
+
+  async refreshOverview(month: string) {
+    this.require("posts");
+    const slug = "monthly-overview-" + month;
+    const current = this.adminPosts.find(item => item.slug === slug);
+    const rows = this.adminPosts
+      .filter(item => item.isActive && item.startsAt && toDateTimeLocal(item.startsAt).startsWith(month))
+      .sort((a, b) => Date.parse(a.startsAt!) - Date.parse(b.startsAt!))
+      .map(item => toDateTimeLocal(item.startsAt).replace("T", " ") + " " + item.title);
+    const scheduled = fromDateTimeLocal(month + "-01T00:05")!;
+    const publishAt = Date.parse(scheduled) > Date.now() ? scheduled : null;
+    const input: PostInput = {
+      title: month + " · INCAS", body: ["Last refreshed: " + toDateTimeLocal(new Date()), ...rows].join("\n"),
+      status: publishAt ? "scheduled" : "published", publishAt, isPinned: true,
+    };
+    const post = current ? await this.updatePost(current.id, input) : await this.createPost(input);
+    post.slug = slug;
+    return post;
   }
 
   async getAdminPosts(params?: { status?: string; page?: number }) {

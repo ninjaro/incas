@@ -23,6 +23,7 @@ ACCESS_TARGETS = {
 }
 
 ACCESS_LABELS = {
+    "minutes": "Meeting Minutes",
     "posts": "Posts and Events",
     "event_registrations": "Event Registrations (Full)",
     "event_registrations_view": "Event Registrations (View)",
@@ -57,6 +58,7 @@ EVENT_REGISTRATION_CAPABILITIES = {
 }
 
 SCOPE_CAPABILITIES = {
+    "minutes": {"minutes"},
     "posts": {"posts"},
     "event_registrations": {"event_registrations", *EVENT_REGISTRATION_CAPABILITIES},
     "event_registrations_view": {"event_registrations_view"},

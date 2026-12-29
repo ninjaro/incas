@@ -469,7 +469,7 @@ export function buildDemoKaraoke(): KaraokeAdminEntry[] {
 /** Demo access keys shown on the demo unlock screen. */
 export const DEMO_KEYS: Record<string, string[]> = {
   "demo-admin": [
-    "posts",
+    "posts", "minutes",
     "event_registrations",
     "forms",
     "access_keys",

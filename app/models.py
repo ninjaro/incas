@@ -844,3 +844,14 @@ class RateLimitBucket(db.Model):
     key = db.Column(db.String(64), primary_key=True)
     count = db.Column(db.Integer, nullable=False, default=0)
     expires_at = db.Column(db.DateTime, nullable=False, index=True)
+
+
+class MeetingMinute(db.Model):
+    __tablename__ = "meeting_minutes"
+
+    id = db.Column(db.Integer, primary_key=True)
+    title = db.Column(db.String(200), nullable=False)
+    html = db.Column(db.Text, nullable=False)
+    attachment_name = db.Column(db.String(255))
+    attachment = db.deferred(db.Column(db.LargeBinary))
+    updated_at = db.Column(db.DateTime, nullable=False, default=utc_now, onupdate=utc_now)

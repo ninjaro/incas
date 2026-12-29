@@ -16,6 +16,7 @@ type AdminNavItem = {
 
 const ADMIN_NAV: AdminNavItem[] = [
   { to: "/admin", label: { en: "Dashboard", de: "Übersicht" }, capability: null },
+  { to: "/admin/minutes", label: { en: "Meeting Minutes", de: "Sitzungsprotokolle" }, capability: "minutes" },
   { to: "/admin/posts", label: { en: "Posts & Events", de: "Beiträge & Events" }, capability: "posts" },
   { to: "/admin/social", label: { en: "Social Publications", de: "Social-Media-Beiträge" }, capability: "posts" },
   { to: "/admin/registrations", label: { en: "Event Registrations", de: "Eventanmeldungen" }, capability: "event_registrations_view" },

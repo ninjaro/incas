@@ -1,4 +1,5 @@
 import json
+from datetime import datetime
 
 from flask import jsonify, request
 from sqlalchemy.exc import IntegrityError
@@ -361,6 +362,21 @@ def api_admin_post_update(post_id):
         return validation_error(errors)
 
     db.session.commit()
+    return jsonify(serialize_admin_post(item))
+
+
+@api_bp.post("/admin/posts/monthly-overview")
+@require_capability("posts")
+def monthly_overview():
+    from app.routes.admin_posts import refresh_monthly_overview
+
+    try:
+        month = datetime.strptime(str(get_json_body().get("month")), "%Y-%m")
+        if not 1900 <= month.year <= 9998:
+            raise ValueError
+    except ValueError:
+        return validation_error({"month": "Choose a month."})
+    item, _ = refresh_monthly_overview(month.year, month.month)
     return jsonify(serialize_admin_post(item))
 
 

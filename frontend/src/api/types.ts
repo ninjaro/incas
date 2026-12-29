@@ -7,6 +7,7 @@ export type PageId =
 
 export type Capability =
   | "posts"
+  | "minutes"
   | "event_registrations"
   | "event_registrations_view"
   | "event_registrations_checkin"
@@ -655,3 +656,11 @@ export interface ContentPageResponse {
     preset?: Record<string, string>;
   } | null;
 }
+
+export type MeetingMinute = {
+  id: number;
+  title: string;
+  html: string;
+  updatedAt: string;
+  attachment: string | null;
+};
