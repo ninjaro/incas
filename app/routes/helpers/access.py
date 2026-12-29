@@ -23,6 +23,7 @@ ACCESS_TARGETS = {
 }
 
 ACCESS_LABELS = {
+    "cafe_tutors": "Cafe Lingua Tutors",
     "minutes": "Meeting Minutes",
     "posts": "Posts and Events",
     "event_registrations": "Event Registrations (Full)",
@@ -58,6 +59,7 @@ EVENT_REGISTRATION_CAPABILITIES = {
 }
 
 SCOPE_CAPABILITIES = {
+    "cafe_tutors": {"cafe_tutors"},
     "minutes": {"minutes"},
     "posts": {"posts"},
     "event_registrations": {"event_registrations", *EVENT_REGISTRATION_CAPABILITIES},

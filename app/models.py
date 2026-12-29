@@ -170,6 +170,7 @@ def compose_event_display_title(kind, title):
 
 class Post(db.Model):
     __tablename__ = "posts"
+    tutor_limit = db.Column(db.Integer, nullable=False, default=0, server_default="0")
 
     id = db.Column(db.Integer, primary_key=True)
     slug = db.Column(db.String(160), unique=True, nullable=False, index=True)
@@ -855,3 +856,14 @@ class MeetingMinute(db.Model):
     attachment_name = db.Column(db.String(255))
     attachment = db.deferred(db.Column(db.LargeBinary))
     updated_at = db.Column(db.DateTime, nullable=False, default=utc_now, onupdate=utc_now)
+
+
+class CafeTutor(db.Model):
+    __tablename__ = "cafe_tutors"
+    __table_args__ = (db.UniqueConstraint("post_id", "email", name="uq_cafe_tutor_email"),)
+
+    id = db.Column(db.Integer, primary_key=True)
+    post_id = db.Column(db.Integer, db.ForeignKey("posts.id", ondelete="CASCADE"), nullable=False)
+    email = db.Column(db.String(254), nullable=False)
+    language = db.Column(db.String(64), nullable=False)
+    confirmed = db.Column(db.Boolean, nullable=False, default=False)

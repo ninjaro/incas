@@ -1,3 +1,4 @@
+import { CafeTutors } from "../features/tutors/CafeTutors";
 import { sortEvents, whenLabel } from "./eventFormats";
 import { useCallback, useEffect, type CSSProperties, type MouseEvent } from "react";
 import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
@@ -58,7 +59,8 @@ function NextOccurrence({ kind }: { kind: string }) {
   const posts = useAsync(() => data.getPublicPosts(), [data]);
   const next = sortEvents(posts.data?.events ?? []).find(event => event.eventKind === kind && event.isLive && event.startsAt);
   if (!next) return null;
-  return <p>{locale === "de" ? "Nächster Termin" : "Next date"} · <Link to={`/events/${next.slug}`}>{next.title.full} · {whenLabel(next.startsAt, locale)}</Link></p>;
+  return <><p>{locale === "de" ? "Nächster Termin" : "Next date"} · <Link to={`/events/${next.slug}`}>{next.title.full} · {whenLabel(next.startsAt, locale)}</Link></p>
+    {kind === "cafe_lingua" && <CafeTutors event={next} summaryOnly />}</>;
 }
 
 export function ContentArticle({ page }: { page: ContentPageResponse }) {

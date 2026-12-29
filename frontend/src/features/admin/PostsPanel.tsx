@@ -32,6 +32,7 @@ export type EditorState = {
   publishAt: string;
   status: PostStatus;
   imageUrl: string;
+  tutorLimit: string;
   registrationLimitEnabled: boolean;
   registrationLimit: string;
   registrationPriceCents: string;
@@ -65,6 +66,7 @@ export const EMPTY_EDITOR: EditorState = {
   publishAt: "",
   status: "draft",
   imageUrl: "",
+  tutorLimit: "0",
   registrationLimitEnabled: false,
   registrationLimit: "",
   registrationPriceCents: "",
@@ -99,6 +101,7 @@ function editorFromPost(post: AdminPost): EditorState {
     publishAt: toDateTimeLocal(post.publishAt),
     status: post.storedStatus,
     imageUrl: post.imageUrl,
+    tutorLimit: String(post.tutorLimit ?? 0),
     registrationLimitEnabled: post.registrationLimitEnabled,
     registrationLimit: post.registrationLimit?.toString() ?? "",
     registrationPriceCents: post.registrationPriceCents?.toString() ?? "",
@@ -134,6 +137,7 @@ export function editorToInput(editor: EditorState): PostInput {
     publishAt: fromDateTimeLocal(editor.publishAt),
     status: editor.status,
     imageUrl: editor.imageUrl,
+    tutorLimit: editor.eventKind === "cafe_lingua" ? Number(editor.tutorLimit) : 0,
     registrationLimitEnabled: editor.registrationLimitEnabled,
     registrationLimit: editor.registrationLimit ? Number(editor.registrationLimit) : null,
     registrationPriceCents: editor.registrationPriceCents
@@ -460,6 +464,11 @@ function PostEditor({
           </div>
           <Field label={de ? "Zusätzliche Feature-Flags (kommagetrennt)" : "Extra feature flags (comma separated)"}><input value={editor.featureFlags} onChange={(event) => set("featureFlags", event.target.value)} /></Field>
 
+          {editor.eventKind === "cafe_lingua" && (
+            <Field label={de ? "Tutorplätze (0 für geschlossen)" : "Tutor places (0 to close)"} error={fieldErrors.tutorLimit}>
+              <input type="number" min={0} max={1000} value={editor.tutorLimit} onChange={event => set("tutorLimit", event.target.value)} />
+            </Field>
+          )}
           <h4>{de ? "Anmeldung" : "Registration"}</h4>
           <div className="form-grid">
             <div className="field field-check">

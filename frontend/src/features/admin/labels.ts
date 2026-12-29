@@ -2,6 +2,8 @@ import type { Locale } from "../../api/types";
 
 /** German names for access scopes/capabilities; the API only ships English labels. */
 const GERMAN_CAPABILITY_LABELS: Record<string, string> = {
+  minutes: "Sitzungsprotokolle",
+  cafe_tutors: "Café Lingua Sprachbetreuung",
   posts: "Beiträge und Events",
   event_registrations: "Eventanmeldungen (voll)",
   event_registrations_view: "Eventanmeldungen (Ansicht)",

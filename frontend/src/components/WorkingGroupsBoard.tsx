@@ -138,18 +138,18 @@ const GROUP_SOURCES: WorkingGroupSource[] = [
     key: "breakfast", icon: "ic-pot",
     title: { en: "International Breakfast", de: "Internationales Frühstück" },
     blurb: {
-      en: "Prepares the international breakfast on the last Sunday of each month.",
-      de: "Bereitet das internationale Frühstück am letzten Sonntag jedes Monats vor.",
+      en: "Prepares the international breakfast on Saturdays.",
+      de: "Bereitet das internationale Frühstück samstags vor.",
     },
-    caption: { en: "Sunday morning kitchen", de: "Sonntagmorgen in der Küche" },
+    caption: { en: "Saturday morning kitchen", de: "Samstagmorgen in der Küche" },
     bullets: [
       { en: "Plans the menu so every region gets a dish", de: "Plant das Menü, damit jede Region ein Gericht bekommt" },
-      { en: "Shops on Saturday and cooks from early Sunday", de: "Kauft samstags ein und kocht ab Sonntag früh" },
+      { en: "Shops and cooks for Saturday morning", de: "Kauft ein und kocht für Samstagmorgen" },
       { en: "Sets the long table and washes up afterwards", de: "Deckt die lange Tafel und spült danach ab" },
     ],
     slip: {
       lines: [
-        { en: "Last Sunday of the month", de: "Letzter Sonntag im Monat" },
+        { en: "Saturday mornings", de: "Samstagvormittags" },
         { en: "Everyone brings something from home.", de: "Alle bringen etwas von zu Hause mit." },
       ],
       strong: { en: "Kitchen hands very welcome", de: "Helfende Hände in der Küche sehr willkommen" },
@@ -263,12 +263,12 @@ function FlyerContent({ group, open, onToggle, onClose }: { group: WorkingGroupF
             {group.key === "incas-active" && <Link to="/offers/incas-active">{de ? "Zum Angebot" : "Explore INCAS Active"}</Link>}
             {de ? (
               <p className="wg-contact">
-                Lust mitzumachen? Komm zum Teamtreffen <strong>dienstags um 19:00 Uhr</strong> im Humboldt-Haus
+                Lust mitzumachen? Komm zum Teamtreffen <strong>dienstags, meist um 19 Uhr</strong> im Humboldt-Haus (1. OG)
                 und frag nach der Gruppe {group.ask}.
               </p>
             ) : (
               <p className="wg-contact">
-                Want in? Come to the team meeting on <strong>Tuesdays at 7:00 PM</strong> at Humboldt-Haus
+                Want in? Come to the team meeting on <strong>Tuesdays, usually at 7 PM</strong> at Humboldt-Haus (first floor)
                 and ask for the {group.ask} group.
               </p>
             )}
@@ -384,13 +384,13 @@ export function WorkingGroupsBoard() {
             <span className="join-kicker">{de ? "Lust mitzumachen?" : "Want in?"}</span>
             {de ? (
               <p>
-                Du möchtest in einer Gruppe mitmachen? Komm zum Teamtreffen <strong>dienstags um 19:00 Uhr</strong> im
-                Humboldt-Haus oder sprich uns bei einem Event an. Du bringst so viel Zeit ein, wie du möchtest.
+                Du möchtest in einer Gruppe mitmachen? Komm zum Teamtreffen <strong>dienstags, meist um 19 Uhr</strong> im
+                Humboldt-Haus (1. OG) oder sprich uns bei einem Event an. Du bringst so viel Zeit ein, wie du möchtest.
               </p>
             ) : (
               <p>
-                Want to join a group? Come to the team meeting on <strong>Tuesdays at 7:00 PM</strong> at
-                Humboldt-Haus, or just talk to us at any event. You contribute as much time as you want.
+                Want to join a group? Come to the team meeting on <strong>Tuesdays, usually at 7 PM</strong> at
+                Humboldt-Haus (first floor), or just talk to us at any event. You contribute as much time as you want.
               </p>
             )}
           </div>

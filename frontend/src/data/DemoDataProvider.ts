@@ -1,4 +1,4 @@
-import type { MeetingMinute } from "../api/types";
+import type { MeetingMinute, TutorDate, TutorInput, TutorSummary } from "../api/types";
 import { fromDateTimeLocal, toDateTimeLocal } from "../utils/datetime";
 import { acceptsApplications } from "../domain/registration";
 import type {
@@ -64,6 +64,7 @@ class DemoError extends ApiError {
 const CAPABILITY_LABELS: Record<string, string> = {
   posts: "Posts and Events",
   minutes: "Meeting Minutes",
+  cafe_tutors: "Café Lingua tutors",
   event_registrations: "Event Registrations (Full)",
   event_registrations_view: "Event Registrations (View)",
   event_registrations_checkin: "Event Registrations (Check-in)",
@@ -441,6 +442,48 @@ export class DemoDataProvider implements DataProvider {
     updatedAt: new Date().toISOString(), attachment: null,
   }];
 
+  private tutors = new Map<string, TutorDate["tutors"]>();
+
+  private cafeDates(): TutorDate[] {
+    return this.adminPosts.flatMap(post => {
+      if (post.eventKind !== "cafe_lingua" || !post.isActive || !post.startsAt ||
+          Date.parse(post.endsAt ?? post.startsAt) <= Date.now()) {
+        this.tutors.delete(post.slug);
+        return [];
+      }
+      return [{ slug: post.slug, startsAt: post.startsAt, limit: post.tutorLimit ?? 0, tutors: this.tutors.get(post.slug) ?? [] }];
+    });
+  }
+
+  async tutorSummary(slug: string): Promise<TutorSummary> {
+    const date = this.cafeDates().find(item => item.slug === slug);
+    const confirmed = date?.tutors.filter(t => t.confirmed) ?? [];
+    return { open: confirmed.length < (date?.limit ?? 0), languages: [...new Set(confirmed.map(t => t.language))] };
+  }
+
+  async applyTutor(slug: string, input: TutorInput) {
+    if (!input.fluent || !input.language.trim() || !input.email.includes("@") || !(await this.tutorSummary(slug)).open) {
+      throw new DemoError("closed", "Tutor application unavailable.", 409);
+    }
+    const tutors = this.tutors.get(slug) ?? [];
+    const email = input.email.trim().toLowerCase();
+    if (!tutors.some(t => t.email === email)) {
+      this.tutors.set(slug, [...tutors, { email, id: this.nextId++, language: input.language.trim(), confirmed: false }]);
+    }
+  }
+
+  async tutorDates() {
+    this.require("cafe_tutors");
+    return this.cafeDates();
+  }
+
+  async confirmTutor(slug: string, id: number, confirmed: boolean) {
+    this.require("cafe_tutors");
+    const tutor = this.cafeDates().find(item => item.slug === slug)?.tutors.find(t => t.id === id);
+    if (!tutor || (confirmed && !(await this.tutorSummary(slug)).open)) throw new DemoError("closed", "Unavailable.", 409);
+    tutor.confirmed = confirmed;
+  }
+
   async getMinutes() {
     this.require("minutes");
     return [...this.minutes];
@@ -515,6 +558,7 @@ export class DemoDataProvider implements DataProvider {
       isActive: ["published", "scheduled"].includes(input.status ?? "draft"),
       isPinned: Boolean(input.isPinned),
       imageUrl: input.imageUrl ?? "",
+      tutorLimit: input.tutorLimit ?? 0,
       registrationLimitEnabled: Boolean(input.registrationLimitEnabled),
       registrationLimit: input.registrationLimit ?? null,
       registrationPriceCents: input.registrationPriceCents ?? null,
@@ -553,6 +597,7 @@ export class DemoDataProvider implements DataProvider {
       "summary",
       "body",
       "eventKind",
+      "tutorLimit",
       "startsAt",
       "endsAt",
       "durationMinutes",

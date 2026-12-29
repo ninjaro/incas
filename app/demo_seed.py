@@ -569,6 +569,7 @@ def create_demo_post(
         is_pinned=is_pinned,
         event_kind=event_kind,
         image_url=image_url,
+        tutor_limit=6 if event_kind == "cafe_lingua" else 0,
         registration_limit_enabled=registration_limit_enabled,
         registration_limit=registration_limit,
         registration_price_cents=registration_price_cents,

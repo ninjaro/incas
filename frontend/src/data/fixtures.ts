@@ -321,6 +321,7 @@ export function buildDemoAdminPosts(events: PublicPost[]): AdminPost[] {
     isActive: true,
     isPinned: event.isPinned,
     imageUrl: event.imageUrl,
+    tutorLimit: event.eventKind === "cafe_lingua" ? 6 : 0,
     registrationLimitEnabled: Boolean(event.registration),
     registrationLimit: event.registration?.capacity ?? null,
     registrationPriceCents: event.registration?.priceCents ?? null,
@@ -469,7 +470,7 @@ export function buildDemoKaraoke(): KaraokeAdminEntry[] {
 /** Demo access keys shown on the demo unlock screen. */
 export const DEMO_KEYS: Record<string, string[]> = {
   "demo-admin": [
-    "posts", "minutes",
+    "posts", "minutes", "cafe_tutors",
     "event_registrations",
     "forms",
     "access_keys",

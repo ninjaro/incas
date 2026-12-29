@@ -14,6 +14,7 @@ from app.models import (
     POST_STATUSES,
     Post,
     PostSlugRedirect,
+    CafeTutor,
     PostTemplate,
     SocialPublication,
     db,
@@ -47,6 +48,7 @@ def serialize_admin_post(item):
         "isActive": bool(item.is_active),
         "isPinned": bool(item.is_pinned),
         "imageUrl": item.image_url,
+        "tutorLimit": item.tutor_limit,
         "registrationLimitEnabled": bool(item.registration_limit_enabled),
         "registrationLimit": item.registration_limit,
         "registrationPriceCents": item.registration_price_cents,
@@ -125,6 +127,14 @@ def apply_post_fields(item, body, errors, *, creating=False):
             except (TypeError, ValueError):
                 errors["durationMinutes"] = "Enter a positive duration in minutes."
 
+    if "tutorLimit" in body:
+        value = body.get("tutorLimit")
+        if type(value) is not int or not 0 <= value <= 1000:
+            errors["tutorLimit"] = "Enter a whole number from 0 to 1000."
+        elif item.id and CafeTutor.query.filter_by(post_id=item.id, confirmed=True).count() > value:
+            errors["tutorLimit"] = "Release confirmed tutors first."
+        else:
+            item.tutor_limit = value if item.event_kind == "cafe_lingua" else 0
     if "isPinned" in body:
         item.is_pinned = bool(body.get("isPinned"))
 
@@ -349,7 +359,7 @@ def api_admin_post_detail(post_id):
 @api_bp.put("/admin/posts/<int:post_id>")
 @require_capability("posts")
 def api_admin_post_update(post_id):
-    item = db.session.get(Post, post_id)
+    item = db.session.get(Post, post_id, with_for_update=True)
     if item is None:
         return api_error("not_found", "Post not found.", status=404)
 

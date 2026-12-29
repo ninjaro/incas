@@ -1,0 +1,96 @@
+import { useState, type FormEvent } from "react";
+
+import type { PublicPost } from "../../api/types";
+import { ErrorState, Loading } from "../../components/ui";
+import { useData } from "../../data/DataProviderContext";
+import { useAsync } from "../../hooks/useAsync";
+import { useLocale } from "../../i18n/LocaleContext";
+import { whenLabel } from "../../pages/eventFormats";
+
+export function CafeTutors({ event, summaryOnly }: { event: PublicPost; summaryOnly?: boolean }) {
+  const { locale } = useLocale();
+  const de = locale === "de";
+  const data = useData();
+  const summary = useAsync(() => data.tutorSummary(event.slug), [data, event.slug]);
+  const [status, setStatus] = useState<"idle" | "saving" | "sent" | "failed">("idle");
+
+  async function submit(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const form = new FormData(e.currentTarget);
+    setStatus("saving");
+    try {
+      await data.applyTutor(event.slug, {
+        email: String(form.get("email")), language: String(form.get("language")), fluent: form.has("fluent"),
+      });
+      setStatus("sent");
+    } catch {
+      setStatus("failed");
+      summary.reload();
+    }
+  }
+
+  return (
+    <>
+      {!!summary.data?.languages.length && <section>
+        <h3>{de ? "Bestätigte Sprachtische" : "Confirmed language tables"}</h3>
+        <ul className="language-harbour">{summary.data.languages.map(language => (
+          <li key={language}><i className="bi bi-flag-fill" aria-hidden="true" /> {language}</li>
+        ))}</ul>
+      </section>}
+      {!summaryOnly && <>
+        <p>{de ? "Für den Besuch ist keine Anmeldung nötig." : "No registration needed to attend."}</p>
+        {status === "sent" ? <p role="status">{de ? "Danke! Wir melden uns per E-Mail." : "Thank you! We will contact you by email."}</p> :
+          summary.data?.open && <details className="card">
+            <summary>{de ? "Einen Sprachtisch betreuen" : "Tutor a language table"} · {whenLabel(event.startsAt, locale)}</summary>
+            <form className="public-form" onSubmit={submit}>
+              <label className="field">{de ? "E-Mail" : "Email"}<input name="email" type="email" required maxLength={254} /></label>
+              <label className="field">{de ? "Sprache" : "Language"}<input name="language" required maxLength={64} /></label>
+              <label><input name="fluent" type="checkbox" required /> {de ? "Ich spreche diese Sprache fließend oder als Muttersprache." : "I am a native or fluent speaker."}</label>
+              <p>{de ? "Nur die bestätigte Sprache wird veröffentlicht. Deine E-Mail dient der Abstimmung und wird nach dem Termin gelöscht." : "Only the confirmed language is public. We use your email to coordinate this date and delete it afterwards."}</p>
+              {status === "failed" && <p role="alert">{de ? "Anfrage fehlgeschlagen." : "Request failed."}</p>}
+              <button type="submit" className="btn btn-primary" disabled={status === "saving"}>{de ? "Anfragen" : "Offer to tutor"}</button>
+            </form>
+          </details>}
+      </>}
+    </>
+  );
+}
+
+export function TutorPanel() {
+  const data = useData();
+  const { locale } = useLocale();
+  const de = locale === "de";
+  const dates = useAsync(() => data.tutorDates(), [data]);
+  const [error, setError] = useState(false);
+  if (dates.loading) return <Loading />;
+  if (dates.error) return <ErrorState error={dates.error} onRetry={dates.reload} />;
+  return (
+    <section>
+      <h1>{de ? "Café Lingua Sprachbetreuung" : "Café Lingua tutors"}</h1>
+      {error && <p role="alert">{de ? "Änderung fehlgeschlagen." : "Change failed."}</p>}
+      {dates.data?.map(date => {
+        const confirmed = date.tutors.filter(t => t.confirmed);
+        const languages = new Set(confirmed.map(t => t.language.toLowerCase()));
+        const priority = (t: typeof date.tutors[number]) => t.confirmed ? 0 : languages.has(t.language.toLowerCase()) ? 2 : 1;
+        return <section className="card" key={date.slug}>
+          <h2>{whenLabel(date.startsAt, locale)} · {confirmed.length}/{date.limit}</h2>
+          {[...date.tutors].sort((a, b) => priority(a) - priority(b)).map(t => (
+            <p key={t.id}>
+              <strong>{t.language}</strong> · {t.email}{" "}
+              <button type="button" className="btn btn-outline btn-sm" disabled={!t.confirmed && confirmed.length >= date.limit}
+                onClick={async () => {
+                  setError(false);
+                  try {
+                    await data.confirmTutor(date.slug, t.id, !t.confirmed);
+                  } catch {
+                    setError(true);
+                  }
+                  dates.reload();
+                }}>{t.confirmed ? (de ? "Bestätigung aufheben" : "Undo confirmation") : (de ? "Bestätigen" : "Confirm")}</button>
+            </p>
+          ))}
+        </section>;
+      })}
+    </section>
+  );
+}

@@ -1,3 +1,4 @@
+import { CafeTutors } from "../features/tutors/CafeTutors";
 import { useEffect } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 
@@ -66,6 +67,7 @@ export function EventDetailPage() {
       <div className="event-detail-grid">
         <section className="event-detail-main">
           <EventDescription bodyHtml={event.bodyHtml ?? ""} summary={event.summary} />
+          {event.eventKind === "cafe_lingua" && event.isLive && <CafeTutors key={event.slug} event={event} />}
           {event.map ? <EventMap config={event.map} /> : null}
           {event.eventKind === "karaoke" && event.isLive ? <KaraokeEventFeature key={event.slug} eventSlug={event.slug} eventTitle={event.title.full} /> : null}
           {event.registration ? <EventRegistrationForm key={event.slug} event={event} /> : null}
