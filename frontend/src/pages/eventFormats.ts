@@ -13,8 +13,6 @@ export type Format = {
   desc: string;
   fallbackNext: string;
   fallbackWhere: string;
-  tag: string;
-  tagReq?: boolean;
   /** Formats without an archive slug link straight to a page instead of opening the stack. */
   plainHref?: string;
 };
@@ -22,18 +20,15 @@ export type Format = {
 type Text = Record<Locale, string>;
 
 /** Source copy: every visible string carries its English and German version. */
-type FormatSource = Omit<Format, "kicker" | "title" | "desc" | "fallbackNext" | "fallbackWhere" | "tag"> & {
+type FormatSource = Omit<Format, "kicker" | "title" | "desc" | "fallbackNext" | "fallbackWhere"> & {
   kicker: Text;
   title: Text;
   desc: Text;
   fallbackNext: Text;
   fallbackWhere: Text;
-  tag: Text;
 };
 
 const ANNOUNCED: Text = { en: "Announced in the calendar", de: "Wird im Kalender angekündigt" };
-const JUST_SHOW_UP: Text = { en: "Just show up", de: "Einfach vorbeikommen" };
-const REGISTRATION_REQUIRED: Text = { en: "Registration required", de: "Anmeldung erforderlich" };
 
 const FORMAT_SOURCE_COLUMNS: FormatSource[][] = [
   [
@@ -47,7 +42,6 @@ const FORMAT_SOURCE_COLUMNS: FormatSource[][] = [
       },
       fallbackNext: ANNOUNCED,
       fallbackWhere: { en: "", de: "" },
-      tag: JUST_SHOW_UP,
     },
     {
       key: "country-evening", kind: "country_evening", pin: "orange", icon: "ic-pot",
@@ -59,7 +53,6 @@ const FORMAT_SOURCE_COLUMNS: FormatSource[][] = [
       },
       fallbackNext: ANNOUNCED,
       fallbackWhere: { en: "", de: "" },
-      tag: REGISTRATION_REQUIRED, tagReq: true,
     },
     {
       key: "cafe-lingua", kind: "cafe_lingua", pin: "olive", icon: "ic-chat",
@@ -71,7 +64,6 @@ const FORMAT_SOURCE_COLUMNS: FormatSource[][] = [
       },
       fallbackNext: ANNOUNCED,
       fallbackWhere: { en: "", de: "" },
-      tag: JUST_SHOW_UP,
     },
   ],
   [
@@ -85,7 +77,6 @@ const FORMAT_SOURCE_COLUMNS: FormatSource[][] = [
       },
       fallbackNext: ANNOUNCED,
       fallbackWhere: { en: "", de: "" },
-      tag: REGISTRATION_REQUIRED, tagReq: true,
     },
     {
       key: "weekend-trip", kind: "trip", pin: "orange", icon: "ic-signpost",
@@ -97,7 +88,6 @@ const FORMAT_SOURCE_COLUMNS: FormatSource[][] = [
       },
       fallbackNext: ANNOUNCED,
       fallbackWhere: { en: "", de: "" },
-      tag: REGISTRATION_REQUIRED, tagReq: true,
     },
     {
       key: "language-tandem", kind: null, pin: "olive", icon: "ic-chat",
@@ -109,7 +99,8 @@ const FORMAT_SOURCE_COLUMNS: FormatSource[][] = [
       },
       fallbackNext: { en: "Sign up any time", de: "Anmeldung jederzeit" },
       fallbackWhere: { en: "Matched by our team", de: "Zuordnung durch unser Team" },
-      tag: { en: "One-time sign-up", de: "Einmalige Anmeldung" }, plainHref: "/events#register-tandem",
+
+      plainHref: "/tandem",
     },
   ],
   [
@@ -123,7 +114,6 @@ const FORMAT_SOURCE_COLUMNS: FormatSource[][] = [
       },
       fallbackNext: ANNOUNCED,
       fallbackWhere: { en: "", de: "" },
-      tag: JUST_SHOW_UP,
     },
     {
       key: "incas-active", kind: "incas_active", pin: "olive", icon: "ic-signpost",
@@ -135,7 +125,8 @@ const FORMAT_SOURCE_COLUMNS: FormatSource[][] = [
       },
       fallbackNext: ANNOUNCED,
       fallbackWhere: { en: "", de: "" },
-      tag: { en: "Varies per activity", de: "Je nach Aktivität" }, plainHref: "/calendar",
+
+      plainHref: "/calendar",
     },
     {
       key: "dance", kind: "dance", pin: "orange", icon: "ic-mic",
@@ -147,7 +138,8 @@ const FORMAT_SOURCE_COLUMNS: FormatSource[][] = [
       },
       fallbackNext: ANNOUNCED,
       fallbackWhere: { en: "", de: "" },
-      tag: REGISTRATION_REQUIRED, tagReq: true, plainHref: "/calendar",
+
+      plainHref: "/calendar",
     },
   ],
 ];
@@ -162,7 +154,6 @@ const KARAOKE_SOURCE: FormatSource = {
   },
   fallbackNext: ANNOUNCED,
   fallbackWhere: { en: "", de: "" },
-  tag: JUST_SHOW_UP,
 };
 
 function localize(source: FormatSource, locale: Locale): Format {
@@ -173,7 +164,6 @@ function localize(source: FormatSource, locale: Locale): Format {
     desc: source.desc[locale],
     fallbackNext: source.fallbackNext[locale],
     fallbackWhere: source.fallbackWhere[locale],
-    tag: source.tag[locale],
   };
 }
 

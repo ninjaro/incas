@@ -1,3 +1,4 @@
+import { acceptsApplications, registrationLink } from "../domain/registration";
 import { berlinDay } from "../utils/datetime";
 import { useEffect, useMemo } from "react";
 import { Link, useSearchParams } from "react-router-dom";
@@ -102,7 +103,8 @@ export function EventArchivePage() {
             <p className="where">{(next && whereLabel(next)) ?? fmt.fallbackWhere}</p>
           </div>
           <div className="btn-row">
-            <Link to="/events#register" className="btn btn-primary btn-sm">{de ? "Anmelden" : "Register"}</Link>
+            {next && <Link to={`/events/${next.slug}`} className="btn btn-outline btn-sm">{de ? "Zum Event" : "Details"}</Link>}
+            {next && acceptsApplications(next) && <Link to={registrationLink(next)} className="btn btn-primary btn-sm">{de ? "Anmelden" : "Register"}</Link>}
             {next ? (
               <button type="button" className="btn btn-outline btn-sm" onClick={() => downloadEventIcs(next)}>
                 <i className="bi bi-calendar-plus" aria-hidden="true" /> {de ? "Termin speichern" : "Save the date"}

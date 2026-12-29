@@ -1,3 +1,4 @@
+import { acceptsApplications } from "../domain/registration";
 import type {
   AdminPost,
   AdminSocialPublication,
@@ -309,11 +310,20 @@ export class DemoDataProvider implements DataProvider {
     };
   }
 
+  private publicEvent(event: PublicPost): PublicPost {
+    if (!event.registration) return event;
+    const { placesRemaining, reservedCount, confirmedCount, waitingListCount, nonCancelledCount } = this.queueSummary(event);
+    return { ...event, registration: {
+      ...event.registration, placesRemaining, reservedCount, confirmedCount, waitingListCount, nonCancelledCount,
+      availability: !acceptsApplications(event) ? "closed" : placesRemaining ? "available" : "waiting_list",
+    } };
+  }
+
   async getPublicPosts() {
     return {
-      events: this.events.filter((event) => event.isLive),
+      events: this.events.filter((event) => event.isLive).map(event => this.publicEvent(event)),
       posts: demoPosts,
-      archivedEvents: this.events.filter((event) => !event.isLive),
+      archivedEvents: this.events.filter((event) => !event.isLive).map(event => this.publicEvent(event)),
     };
   }
 
@@ -326,7 +336,7 @@ export class DemoDataProvider implements DataProvider {
     }
     const post = [...this.events, ...demoPosts].find((entry) => entry.slug === canonicalSlug);
     if (!post) throw new DemoError("not_found", "Post not found.", 404);
-    return { ...post, bodyHtml: post.bodyHtml ?? "" };
+    return { ...this.publicEvent(post), bodyHtml: post.bodyHtml ?? "" };
   }
 
   async getCalendar(year: number, month: number) {
@@ -341,7 +351,7 @@ export class DemoDataProvider implements DataProvider {
       );
       return Number(parts.year) === year && Number(parts.month) === month;
     });
-    return { year, month, events };
+    return { year, month, events: events.map(event => this.publicEvent(event)) };
   }
 
   async getAdminThemes() {
@@ -1191,12 +1201,14 @@ export class DemoDataProvider implements DataProvider {
 
   async registerForEvent(slug: string, input: EventRegistrationInput): Promise<RegistrationRecord> {
     const event = this.events.find((entry) => entry.slug === slug);
-    if (!event?.registration) throw new DemoError("registration_unavailable", "Registration unavailable.", 422);
-    if (!input.firstName || !input.lastName || !input.email.includes("@") || !input.occupation) {
-      throw new DemoError("validation_failed", "Some fields are invalid.", 422, {
-        fields: { firstName: "Complete all required fields." },
-      });
+    if (!event?.registration || !acceptsApplications(event)) throw new DemoError("registration_unavailable", "Registration unavailable.", 422);
+    const fields: Record<string, string> = {};
+    for (const field of ["firstName", "lastName", "email", "occupation"] as const) {
+      if (!input[field].trim()) fields[field] = "This field is required.";
     }
+    if (!input.email.includes("@")) fields.email = "Enter a valid email address.";
+    if (event.eventKind === "breakfast" && !input.dietPreference) fields.dietPreference = "Choose a meal preference.";
+    if (Object.keys(fields).length) throw new DemoError("validation_failed", "Some fields are invalid.", 422, { fields });
     const duplicate = this.registrations.find(
       (entry) => entry.event.slug === slug
         && entry.email?.toLocaleLowerCase() === input.email.toLocaleLowerCase()

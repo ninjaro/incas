@@ -130,6 +130,23 @@ describe("DemoDataProvider", () => {
     });
   });
 
+  it("keeps open attendance, breakfast validation, duplicate recovery and full trip queues distinct", async () => {
+    const { events, archivedEvents } = await provider.getPublicPosts();
+    const input = { firstName: "A", lastName: "B", email: "one@example.org", occupation: "Other", dietPreference: "" as const, comment: "" };
+    for (const event of [events.find(e => !e.registration)!, ...archivedEvents.filter(e => e.registration).slice(0, 1)]) {
+      await expect(provider.registerForEvent(event.slug, input)).rejects.toMatchObject({ code: "registration_unavailable" });
+    }
+    await expect(provider.registerForEvent(events.find(e => e.eventKind === "breakfast")!.slug, input)).rejects.toMatchObject({ code: "validation_failed" });
+    const trip = events.find(e => e.eventKind === "trip")!;
+    for (let i = 0; i < trip.registration!.placesRemaining; i++) {
+      await provider.registerForEvent(trip.slug, { ...input, email: i + "@example.org" });
+    }
+    expect((await provider.getPublicPost(trip.slug)).registration?.availability).toBe("waiting_list");
+    const result = await provider.registerForEvent(trip.slug, input);
+    expect(await provider.getRegistration(result.publicId)).toMatchObject({ event: { slug: trip.slug }, waitingListPosition: 1 });
+    await expect(provider.registerForEvent(trip.slug, input)).rejects.toMatchObject({ code: "registration_conflict" });
+  });
+
   it("simulates payments deterministically", async () => {
     const paidEvent = (await provider.getPublicPosts()).events.find((event) => event.registration?.priceCents);
     expect(paidEvent).toBeDefined();
