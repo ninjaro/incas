@@ -147,6 +147,16 @@ describe("DemoDataProvider", () => {
     await expect(provider.registerForEvent(trip.slug, input)).rejects.toMatchObject({ code: "registration_conflict" });
   });
 
+  it("disables retired themes and keeps votes separate from public choices", async () => {
+    await provider.unlock("demo-admin");
+    const calendar = (await provider.getAdminThemes()).pages.find(page => page.pageId === "calendar")!;
+    expect(calendar.themes.filter(theme => theme.enabled)).toHaveLength(7);
+    await expect(provider.voteTheme("calendar", "mini")).rejects.toMatchObject({ code: "invalid_theme" });
+    await expect(provider.forceTheme("calendar", "mini")).rejects.toMatchObject({ code: "invalid_theme" });
+    await provider.voteTheme("calendar", "agenda");
+    expect((await provider.getPublicConfig()).themes.calendar).toBe(calendar.defaultTheme);
+  });
+
   it("simulates payments deterministically", async () => {
     const paidEvent = (await provider.getPublicPosts()).events.find((event) => event.registration?.priceCents);
     expect(paidEvent).toBeDefined();

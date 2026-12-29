@@ -50,18 +50,32 @@ test("primary public and admin surfaces pass automated WCAG checks", async ({ pa
   await expectNoA11yViolations(page);
 });
 
-test("calendar dialog is keyboard operable and restores focus", async ({ page }) => {
+for (const width of [390, 560, 561, 1200]) test(`public grid dates, filters and keyboard dialog at ${width}px`, async ({ page }) => {
+  await page.setViewportSize({ width, height: 900 });
   await unlockDemoAdmin(page, "demo-review");
   await page.evaluate(() => {
     window.location.hash = "/calendar?previewTheme=public-grid";
   });
   const eventDay = page.locator(".cal-cell.has-events").filter({ has: page.locator("span") }).first();
+  const grid = page.locator(".cal-grid.is-public-grid");
+  await expect(grid.locator(".cal-cell:visible")).toHaveCount(42);
+  expect(await grid.evaluate(el => getComputedStyle(el).gridTemplateColumns.split(" ").length)).toBe(7);
+  const count = await grid.locator(".has-events").count();
+  if (width <= 560) await page.locator(".cal-drop-toggle").click();
+  await page.locator(".cal-filter:not(.is-all)").first().click();
+  if (width <= 560) await page.keyboard.press("Escape");
+  expect(await grid.locator(".has-events").count()).toBeLessThan(count);
   await eventDay.focus();
   await page.keyboard.press("Enter");
   await expect(page.getByRole("dialog")).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await expect(eventDay).toBeFocused();
+  await page.getByLabel("Year", { exact: true }).fill("2099");
+  await expect(page).toHaveURL(/month=2099-/);
+  await expect(grid.locator(".has-events")).toHaveCount(0);
+  await page.getByRole("button", { name: "Today" }).click();
+  await expect(grid.locator(".has-events")).toHaveCount(count);
 });
 
 test("field errors are associated with their controls", async ({ page }) => {

@@ -38,7 +38,7 @@ import type {
   ThemeAuditEntry,
 } from "../api/types";
 import siteSnapshot from "../content/site.generated.json";
-import { PAGE_THEMES } from "../features/themes/registry";
+import { PAGE_THEMES, resolveTheme } from "../features/themes/registry";
 import { ApiError } from "../api/client";
 import type { DataProvider } from "./DataProvider";
 import { KARAOKE_TRACKING_BATCH_SIZE, trackKaraokeInBatches } from "./karaokeTracking";
@@ -302,7 +302,7 @@ export class DemoDataProvider implements DataProvider {
 
   async getPublicConfig() {
     return {
-      themes: { ...this.publicThemes },
+      themes: Object.fromEntries(Object.entries(this.publicThemes).map(([id, value]) => [id, resolveTheme(id as PageId, value)])),
       integrations: {
         payment: { provider: "mock", isSimulated: true },
         social: { mode: "mock", isSimulated: true },
@@ -360,14 +360,14 @@ export class DemoDataProvider implements DataProvider {
       pageId: pageId as PageId,
       name: page.name,
       defaultTheme: page.defaultTheme,
-      publicTheme: this.publicThemes[pageId],
+      publicTheme: resolveTheme(pageId as PageId, this.publicThemes[pageId]),
       myVote: this.myVotes[pageId] ?? null,
       forceLock: this.forceLock(pageId),
       themes: Object.entries(page.themes).map(([themeId, theme]) => ({
         themeId,
         name: theme.name,
         description: theme.description,
-        enabled: true,
+        enabled: theme.enabled !== false,
         isDefault: themeId === page.defaultTheme,
         votes: this.votes[pageId]?.[themeId] ?? 0,
       })),
@@ -389,6 +389,7 @@ export class DemoDataProvider implements DataProvider {
 
   async voteTheme(page: PageId, theme: string) {
     this.require("theme_review");
+    if (resolveTheme(page, theme) !== theme) throw new DemoError("invalid_theme", "Theme unavailable.", 422);
     const previous = this.myVotes[page];
     const pageVotes = (this.votes[page] ??= {});
     if (previous) pageVotes[previous] = Math.max((pageVotes[previous] ?? 1) - 1, 0);
@@ -399,6 +400,7 @@ export class DemoDataProvider implements DataProvider {
 
   async forceTheme(page: PageId, theme: string, note?: string) {
     this.require("theme_force");
+    if (resolveTheme(page, theme) !== theme) throw new DemoError("invalid_theme", "Theme unavailable.", 422);
     const lock = this.forceLock(page);
     if (lock.isLocked) {
       throw new DemoError("theme_force_locked", "This page theme cannot be changed yet.", 409, {

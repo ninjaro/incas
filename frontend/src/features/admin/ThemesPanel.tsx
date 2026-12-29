@@ -71,7 +71,7 @@ function ThemePageCard({
         </div>
       </div>
       <div className="theme-page-grid">
-        {page.themes.map((theme) => {
+        {page.themes.filter(theme => theme.enabled).map((theme) => {
           const isPublic = theme.themeId === page.publicTheme;
           const isMyVote = theme.themeId === page.myVote;
           return (

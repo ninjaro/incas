@@ -24,8 +24,8 @@ export function usePublicTheme(pageId: PageId): { theme: string; isPreview: bool
   const previewTheme = searchParams.get("previewTheme");
   const canPreview = session.hasCapability("theme_review");
 
-  if (previewTheme && canPreview) {
-    return { theme: resolveTheme(pageId, previewTheme), isPreview: true, loading: false };
+  if (previewTheme && canPreview && resolveTheme(pageId, previewTheme) === previewTheme) {
+    return { theme: previewTheme, isPreview: true, loading: false };
   }
 
   return {

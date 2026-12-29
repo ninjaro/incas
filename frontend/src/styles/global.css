@@ -1121,6 +1121,25 @@ a {
 
 /* ---------- calendar themes ---------- */
 
+.cal-jump {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+.cal-jump :is(input, select) {
+  width: auto;
+  padding: 6px;
+  background: var(--paper);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  font: inherit;
+}
+.cal-jump input { width: 5.5em; }
+
 .cal-controls {
   display: flex;
   align-items: center;
