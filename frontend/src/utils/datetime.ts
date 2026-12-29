@@ -87,3 +87,9 @@ export function dateTimeLocalTomorrow(now = new Date(), timeZone = ADMIN_TIME_ZO
   const pad = (part: number) => String(part).padStart(2, "0");
   return `${tomorrow.getUTCFullYear()}-${pad(tomorrow.getUTCMonth() + 1)}-${pad(tomorrow.getUTCDate())}T${timePart}`;
 }
+
+// Calendar arithmetic uses civil dates. Only convert instants at the boundary.
+export function berlinDay(value: Date | string) {
+  const { year, month, day } = partsInTimeZone(new Date(value), ADMIN_TIME_ZONE);
+  return new Date(year, month - 1, day, 12);
+}

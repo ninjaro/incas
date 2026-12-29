@@ -1,3 +1,4 @@
+import { berlinDay } from "../utils/datetime";
 import { useEffect, useMemo } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 
@@ -47,7 +48,7 @@ function rowsFor(fmt: Format, archived: PublicPost[], locale: Locale): ArchRow[]
     .filter((event) => event.eventKind === fmt.kind)
     .map((event) => ({
       ...pastRowFrom(event, locale),
-      year: event.startsAt ? String(new Date(event.startsAt).getFullYear()) : "",
+      year: event.startsAt ? String(berlinDay(event.startsAt).getFullYear()) : "",
     }));
   const statics = staticPast(fmt.key, locale).map((row) => ({ ...row, year: "2026" }));
   if (!real.length) return statics;

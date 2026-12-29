@@ -362,7 +362,7 @@ SITE_PAGES = {
     </p>
     <div class="p-4 border-start border-4 border-primary bg-body-tertiary rounded-2">
         <p class="mb-0">
-            The weekly meeting of the INCAS team takes place every <strong class="text-primary-emphasis">Tuesday at 7:00 p.m.</strong> in the <strong>INCAS office at Humboldt-Haus</strong> and is open to everyone. If you have any questions about the team meeting do not hesitate to contact us.
+            The weekly meeting of the INCAS team takes place on <strong class="text-primary-emphasis">Tuesdays, usually at 7:00 p.m., sometimes at 7:30 p.m.</strong> in the <strong>INCAS office at Humboldt-Haus (first floor)</strong> and is open to everyone. If you have any questions about the team meeting do not hesitate to contact us.
         </p>
     </div>
 </section>
@@ -1007,7 +1007,7 @@ SITE_PAGES = {
     </p>
     <div class="p-4 border-start border-4 border-primary bg-body-tertiary rounded-2">
         <p class="mb-0">
-            Unser Teamtreffen findet jeden <strong class="text-primary-emphasis">Dienstag um 19:00 Uhr</strong> im <strong>INCAS Büro im Humboldt-Haus</strong> statt. Solltest du vorab Fragen zu unserer Arbeit oder unserem Teamtreffen haben, schreib uns einfach eine E-Mail.
+            Unser Teamtreffen findet jeden <strong class="text-primary-emphasis">Dienstag, meist um 19:00 Uhr, gelegentlich um 19:30 Uhr</strong> im <strong>INCAS Büro im Humboldt-Haus (1. OG)</strong> statt. Solltest du vorab Fragen zu unserer Arbeit oder unserem Teamtreffen haben, schreib uns einfach eine E-Mail.
         </p>
     </div>
 </section>

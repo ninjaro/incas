@@ -149,7 +149,7 @@ test("paid registration is linked to payment and ends confirmed", async ({ page 
   await expect(page.getByText("Approved")).toBeVisible();
 });
 
-test("landing stays in the HashRouter route and shows this month's events above the fold", async ({ page }) => {
+test("landing stays in the HashRouter route and shows upcoming events above the fold", async ({ page }) => {
   // The hero keeps a 560px minimum so its content and the globe fit; the peek is
   // a desktop-height guarantee (typical 900px), not a 720px one.
   await page.setViewportSize({ width: 1280, height: 900 });
@@ -157,7 +157,7 @@ test("landing stays in the HashRouter route and shows this month's events above 
   const originalUrl = page.url();
   const viewport = page.viewportSize();
   await expect.poll(async () => {
-    const box = await page.getByRole("heading", { name: "This month's events" }).boundingBox();
+    const box = await page.getByRole("heading", { name: "Upcoming events" }).boundingBox();
     return box && viewport ? box.y >= 0 && box.y < viewport.height : false;
   }).toBe(true);
   await expect(page).toHaveURL(originalUrl);

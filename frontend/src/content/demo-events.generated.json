@@ -128,11 +128,11 @@
   ],
   "tuesdaySpecials": [
     {
-      "body": "Join our Tuesday evening from 20:00 for relaxed rounds of party and strategy games. New people can arrive at any time.",
+      "body": "Join our Tuesday evening for relaxed rounds of party and strategy games. New people can arrive at any time.",
       "event_kind": "board_games",
       "image_url": "/static/img/site/international-tuesday.webp",
       "slug": "board-game-night",
-      "summary": "Easy-to-join games, mixed tables and snacks from 20:00 until around midnight.",
+      "summary": "Easy-to-join games, mixed tables and snacks.",
       "title": "Board Games"
     },
     {
@@ -140,11 +140,11 @@
       "event_kind": "karaoke",
       "image_url": "/static/img/site/international-tuesday.webp",
       "slug": "karaoke-night",
-      "summary": "International karaoke, group songs and open-mic energy from 20:00 onward.",
+      "summary": "International karaoke, group songs and open-mic energy.",
       "title": "Karaoke Night"
     },
     {
-      "body": "We start with a short beginner-friendly workshop at 20:00 and keep the room open for practice afterwards.",
+      "body": "We start with a short beginner-friendly workshop and keep the room open for practice afterwards.",
       "event_kind": "dance",
       "image_url": "/static/img/site/international-tuesday.webp",
       "slug": "dance-workshops",
@@ -152,7 +152,7 @@
       "title": "Dance Workshops"
     },
     {
-      "body": "This Tuesday evening combines simple mixer activities and open tables from 20:00 until around midnight.",
+      "body": "This Tuesday evening combines simple mixer activities and open tables.",
       "event_kind": "international_tuesday",
       "image_url": "/static/img/site/international-tuesday.webp",
       "slug": "international-tuesday-mixer",

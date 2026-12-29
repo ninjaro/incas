@@ -137,7 +137,7 @@ function baseEvent(
     imageUrl,
     bodyHtml,
     eventPublicId: `EVT-DEMO-${slug.slice(-10).replaceAll("-", "")}`,
-    venue: eventKind === "trip" ? "" : "Humboldt-Haus",
+    venue: eventKind === "trip" ? "" : kind?.schedule?.weekday === 1 ? "Humboldt-Haus (UG)" : "Humboldt-Haus",
     address: eventKind === "trip" ? "" : "Pontstraße 41",
     city: eventKind === "trip" ? "" : "Aachen",
     meetingPoint: eventKind === "trip" ? "Aachen Hauptbahnhof" : "",

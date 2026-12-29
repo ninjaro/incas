@@ -676,7 +676,7 @@ function TemplatesTab({ onUse }: { onUse: (post: AdminPost) => void }) {
                   </div>
                 </td>
                 <td>{template.eventKind ? getEventKind(template.eventKind)?.label[locale] ?? template.eventKind : "—"}</td>
-                <td>{template.updatedAt ? new Date(template.updatedAt).toLocaleDateString(locale) : "—"}</td>
+                <td>{template.updatedAt ? new Date(template.updatedAt).toLocaleDateString(locale, { timeZone: "Europe/Berlin" }) : "—"}</td>
                 <td>
                   <div className="queue-actions">
                     <button
@@ -826,8 +826,8 @@ export function PostsPanel() {
                         <td>
                           <StatusBadge status={post.status} />
                         </td>
-                        <td>{post.startsAt ? new Date(post.startsAt).toLocaleString(locale) : "—"}</td>
-                        <td>{post.publishAt ? new Date(post.publishAt).toLocaleString(locale) : "—"}</td>
+                        <td>{post.startsAt ? new Date(post.startsAt).toLocaleString(locale, { timeZone: "Europe/Berlin" }) : "—"}</td>
+                        <td>{post.publishAt ? new Date(post.publishAt).toLocaleString(locale, { timeZone: "Europe/Berlin" }) : "—"}</td>
                         <td>
                           <button
                             type="button"

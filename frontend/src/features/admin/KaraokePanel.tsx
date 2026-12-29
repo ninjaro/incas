@@ -84,7 +84,7 @@ function AuditTab() {
       <tbody>
         {entries.map((entry, index) => (
           <tr key={index}>
-            <td>{new Date(entry.createdAt).toLocaleString(locale)}</td>
+            <td>{new Date(entry.createdAt).toLocaleString(locale, { timeZone: "Europe/Berlin" })}</td>
             <td>#{entry.requestId}</td>
             <td>{entry.action}</td>
             <td>{entry.detail}</td>

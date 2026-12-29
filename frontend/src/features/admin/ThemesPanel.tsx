@@ -61,7 +61,7 @@ function ThemePageCard({
           {isForceLocked && page.forceLock.lockedUntil ? (
             <span
               className="badge badge-warn"
-              title={`${de ? "Nächste Änderung um" : "Next change at"} ${new Date(page.forceLock.lockedUntil).toLocaleString(locale)}`}
+              title={`${de ? "Nächste Änderung um" : "Next change at"} ${new Date(page.forceLock.lockedUntil).toLocaleString(locale, { timeZone: "Europe/Berlin" })}`}
             >
               {de
                 ? `Gesperrt · noch ${formatRemaining(page.forceLock.lockedUntil, now, de)}`
@@ -159,7 +159,7 @@ function AuditList() {
       <tbody>
         {entries.map((entry, index) => (
           <tr key={index}>
-            <td>{new Date(entry.createdAt).toLocaleString(locale)}</td>
+            <td>{new Date(entry.createdAt).toLocaleString(locale, { timeZone: "Europe/Berlin" })}</td>
             <td>{entry.pageId}</td>
             <td>
               {entry.previousTheme || "—"} → <strong>{entry.newTheme}</strong>
@@ -208,8 +208,8 @@ export function ThemesPanel() {
       setNotice({
         tone: "ok",
         text: de
-          ? `Das öffentliche Theme für ${page} ist jetzt „${result.publicTheme}“. Nächste Änderung möglich ab ${new Date(result.nextChangeAt).toLocaleString(locale)}.`
-          : `Public theme for ${page} is now "${result.publicTheme}". Next change possible at ${new Date(result.nextChangeAt).toLocaleString(locale)}.`,
+          ? `Das öffentliche Theme für ${page} ist jetzt „${result.publicTheme}“. Nächste Änderung möglich ab ${new Date(result.nextChangeAt).toLocaleString(locale, { timeZone: "Europe/Berlin" })}.`
+          : `Public theme for ${page} is now "${result.publicTheme}". Next change possible at ${new Date(result.nextChangeAt).toLocaleString(locale, { timeZone: "Europe/Berlin" })}.`,
       });
       themes.reload();
     } catch (error) {
@@ -218,8 +218,8 @@ export function ThemesPanel() {
         setNotice({
           tone: "bad",
           text: de
-            ? `Das Theme dieser Seite kann noch nicht geändert werden${availableAt ? `; möglich ab ${new Date(availableAt).toLocaleString(locale)}` : ""}.`
-            : `This page theme cannot be changed yet${availableAt ? `; available at ${new Date(availableAt).toLocaleString(locale)}` : ""}.`,
+            ? `Das Theme dieser Seite kann noch nicht geändert werden${availableAt ? `; möglich ab ${new Date(availableAt).toLocaleString(locale, { timeZone: "Europe/Berlin" })}` : ""}.`
+            : `This page theme cannot be changed yet${availableAt ? `; available at ${new Date(availableAt).toLocaleString(locale, { timeZone: "Europe/Berlin" })}` : ""}.`,
         });
       } else {
         setNotice({ tone: "bad", text: error instanceof Error ? error.message : de ? "Erzwingen fehlgeschlagen." : "Force failed." });

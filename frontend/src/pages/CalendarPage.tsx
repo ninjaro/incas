@@ -1,3 +1,4 @@
+import { berlinDay } from "../utils/datetime";
 import { useEffect, useRef, useState } from "react";
 import type { CSSProperties } from "react";
 import { Link, useSearchParams } from "react-router-dom";
@@ -19,7 +20,7 @@ function dateKey(date: Date) {
 }
 
 function eventDateKey(event: PublicPost) {
-  return event.startsAt ? dateKey(new Date(event.startsAt)) : "";
+  return event.startsAt ? dateKey(berlinDay(event.startsAt)) : "";
 }
 
 export function buildCells(year: number, month: number, events: PublicPost[]): DayCell[] {
@@ -40,7 +41,7 @@ export function groupEventsByWeek(events: PublicPost[]) {
     .sort((left, right) => (left.startsAt ?? "").localeCompare(right.startsAt ?? ""))
     .forEach((event) => {
       if (!event.startsAt) return;
-      const start = new Date(event.startsAt);
+      const start = berlinDay(event.startsAt);
       start.setHours(0, 0, 0, 0);
       start.setDate(start.getDate() - ((start.getDay() + 6) % 7));
       const key = dateKey(start);
@@ -99,7 +100,7 @@ function MonthGrid({ year, month, events, locale, minimal = false, activeFilters
   const [selected, setSelected] = useState<DayCell | null>(null);
   const cells = buildCells(year, month, events);
   const weekdays = Array.from({ length: 7 }, (_, index) => new Intl.DateTimeFormat(locale, { weekday: "short" }).format(new Date(2026, 0, 5 + index)));
-  const today = dateKey(new Date());
+  const today = dateKey(berlinDay(new Date()));
   return (
     <>
       <div className={`cal-grid${minimal ? " is-public-grid" : ""}`} role="grid" aria-label={new Intl.DateTimeFormat(locale, { month: "long", year: "numeric" }).format(new Date(year, month - 1, 1))}>
@@ -161,7 +162,7 @@ function Timeline({ events, locale }: { events: PublicPost[]; locale: string }) 
 function Board({ events, locale }: { events: PublicPost[]; locale: string }) {
   if (!events.length) return <EmptyState>{locale === "de" ? "Keine Events in diesem Monat." : "No events this month."}</EmptyState>;
   return <div className="calendar-board">{events.map((event, index) => {
-    const date = event.startsAt ? new Date(event.startsAt) : null;
+    const date = event.startsAt ? berlinDay(event.startsAt) : null;
     return <article key={event.slug} className={`calendar-board-item board-tone-${index % 3}`}><Link className="calendar-board-link card-primary-link" to={`/events/${event.slug}`} aria-label={event.title.full}><div className="calendar-board-date">{date ? <><strong>{date.getDate()}</strong><span>{new Intl.DateTimeFormat(locale, { month: "short" }).format(date)}</span></> : null}</div><div><div className="event-card-type"><EventMarker eventKind={event.eventKind} />{event.eventKind ? getEventKind(event.eventKind)?.label[locale === "de" ? "de" : "en"] : null}</div><EventTitle title={event.title} /><p>{event.summary}</p>{event.registration ? <EventPaymentNotice registration={event.registration} locale={locale} /> : null}</div></Link></article>;
   })}</div>;
 }
@@ -180,7 +181,7 @@ export function CalendarPage() {
   const data = useData();
   const { locale } = useLocale();
   const { theme, isPreview } = usePublicTheme("calendar");
-  const now = new Date();
+  const now = berlinDay(new Date());
   const [searchParams] = useSearchParams();
   const [cursor, setCursor] = useState(() => {
     const match = searchParams.get("month")?.match(/^(\d{4})-(\d{2})$/);
