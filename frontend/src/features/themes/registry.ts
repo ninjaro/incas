@@ -40,6 +40,6 @@ export const PAGE_THEMES = Object.fromEntries(
 
 export function resolveTheme(pageId: PageId, themeId: string | undefined | null): string {
   const page = PAGE_THEMES[pageId];
-  if (themeId && page.themes[themeId] && page.themes[themeId].enabled !== false) return themeId;
+  if (themeId && Object.hasOwn(page.themes, themeId) && page.themes[themeId].enabled !== false) return themeId;
   return page.defaultTheme;
 }

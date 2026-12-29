@@ -2,6 +2,7 @@ from datetime import datetime
 
 from flask import current_app, flash, redirect, render_template, request, url_for
 
+from app.datetime_utils import to_utc_naive
 from app.models import InstagramConnection, Post, compose_event_display_title, db, get_configured_local_now
 from app.routes import bp
 from app.routes.helpers.access import require_scope
@@ -322,6 +323,13 @@ def admin_posts_monthly_overview():
     now_local = get_configured_local_now()
     year, month = parse_month_value(request.form.get("month"), fallback=now_local)
 
+    _, is_new = refresh_monthly_overview(year, month)
+    flash("Monthly pinned overview created." if is_new else "Monthly pinned overview refreshed.")
+    return redirect(url_for("main.admin_posts"))
+
+
+def refresh_monthly_overview(year, month):
+    now_local = get_configured_local_now()
     month_start = datetime(year, month, 1)
     if month == 12:
         month_end = datetime(year + 1, 1, 1)
@@ -333,8 +341,9 @@ def admin_posts_monthly_overview():
         Post.query
         .filter(Post.is_active.is_(True))
         .filter(Post.starts_at.isnot(None))
-        .filter(Post.starts_at >= month_start)
-        .filter(Post.starts_at < month_end)
+        .filter(Post.starts_at >= to_utc_naive(month_start))
+        .filter(Post.starts_at < to_utc_naive(month_end))
+        .filter(Post.status.in_(("published", "scheduled")))
         .filter(Post.slug != overview_slug)
         .order_by(Post.starts_at.asc())
         .all()
@@ -356,18 +365,6 @@ def admin_posts_monthly_overview():
     if is_new and item.publish_at is None:
         item.publish_at = build_monthly_overview_publish_at(year, month)
 
-    other_overviews = (
-        Post.query
-        .filter(Post.slug.like("monthly-overview-%"))
-        .filter(Post.slug != overview_slug)
-        .all()
-    )
-    for other in other_overviews:
-        other.is_pinned = False
-        overview_month = parse_monthly_overview_slug(other.slug)
-        if overview_month and overview_month < (now_local.year, now_local.month):
-            other.is_active = False
-
+    item.status = "scheduled" if item.publish_at else "published"
     db.session.commit()
-    flash("Monthly pinned overview created." if is_new else "Monthly pinned overview refreshed.")
-    return redirect(url_for("main.admin_posts"))
+    return item, is_new

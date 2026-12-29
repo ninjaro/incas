@@ -1,3 +1,4 @@
+import { TutorPanel } from "../features/tutors/CafeTutors";
 import { Navigate, createBrowserRouter, createHashRouter } from "react-router-dom";
 import type { ReactNode } from "react";
 
@@ -87,7 +88,7 @@ const routes = [
       { path: "/events", element: <EventsPage /> },
       { path: "/events/archive", element: <EventArchivePage /> },
       { path: "/events/archive/:record", element: <EventRecordPage /> },
-      { path: "/wiki", element: <WikiPage /> },
+      { path: "/wiki", element: <Navigate to="/admin/minutes" replace /> },
       { path: "/karaoke", element: <KaraokePage /> },
       {
         path: "/about",
@@ -118,6 +119,8 @@ const routes = [
         element: <AdminLayout />,
         children: [
           { index: true, element: <DashboardPage /> },
+          { path: "cafe-tutors", element: <RequireCapability capability="cafe_tutors"><TutorPanel /></RequireCapability> },
+          { path: "minutes", element: <RequireCapability capability="minutes"><WikiPage /></RequireCapability> },
           {
             path: "posts",
             element: (

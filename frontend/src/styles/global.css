@@ -1121,6 +1121,25 @@ a {
 
 /* ---------- calendar themes ---------- */
 
+.cal-jump {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+.cal-jump :is(input, select) {
+  width: auto;
+  padding: 6px;
+  background: var(--paper);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  font: inherit;
+}
+.cal-jump input { width: 5.5em; }
+
 .cal-controls {
   display: flex;
   align-items: center;
@@ -1568,6 +1587,24 @@ a {
     display: flex;
     flex-wrap: wrap;
   }
+}
+
+.language-harbour {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1.4rem;
+  padding: 1rem;
+  list-style: none;
+  border-bottom: 4px double var(--ink-soft);
+}
+.language-harbour li { display: grid; justify-items: center; }
+.language-harbour i { color: var(--incas-orange); font-size: 1.6rem; }
+.language-harbour li::after {
+  content: "";
+  width: 4rem;
+  height: 0.6rem;
+  background: var(--ink);
+  clip-path: polygon(0 0, 100% 0, 80% 100%, 20% 100%);
 }
 
 .capability-chips {

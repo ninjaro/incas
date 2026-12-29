@@ -1,3 +1,4 @@
+import { useData } from "../data/DataProviderContext";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 
@@ -202,6 +203,7 @@ function RecipeMap({ selected, locale, onSelect }: { selected: string | null; lo
 }
 
 function BookRecipeCard({ recipe, locale }: { recipe: BookRecipe; locale: Locale }) {
+  const { isDemo } = useData();
   const [open, setOpen] = useState(false);
   const de = locale === "de";
   return (
@@ -211,7 +213,7 @@ function BookRecipeCard({ recipe, locale }: { recipe: BookRecipe; locale: Locale
           <h3>{recipe.dish}</h3>
           <p>
             {recipe.note}{" "}
-            {recipe.recordId ? (
+            {isDemo && recipe.recordId ? (
               <Link to={`/events/archive/${recipe.recordId}`} className="food-record-link">
                 {de ? "Von" : "From"} {recipe.eventLabel} <i className="bi bi-arrow-right" aria-hidden="true" />
               </Link>

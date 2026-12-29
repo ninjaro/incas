@@ -16,6 +16,7 @@ from datetime import timedelta
 from app.datetime_utils import utc_now
 from app.models import (
     AccessUnlockAttempt,
+    CafeTutor,
     ContactRequest,
     EventRegistration,
     EventSuggestion,
@@ -174,10 +175,18 @@ def _purge_access_attempts(now):
     )
 
 
+def _purge_tutors(now):
+    events = Post.query.join(CafeTutor).distinct().all()
+    expired = [post.id for post in events if post.event_kind != "cafe_lingua"
+               or not post.ends_at or post.ends_at <= now or not post.is_active]
+    return CafeTutor.query.filter(CafeTutor.post_id.in_(expired)).delete(synchronize_session=False)
+
+
 def purge_expired_personal_data(now=None):
     """Delete personal data past its retention window. Caller commits."""
     now = now or utc_now()
     counts = {
+        "cafe_tutors": _purge_tutors(now),
         "contact_requests": _purge_form_requests(
             ContactRequest,
             now,

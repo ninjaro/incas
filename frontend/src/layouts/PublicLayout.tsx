@@ -45,7 +45,7 @@ function NavItem({
   const menuId = `site-nav-submenu-${useId().replaceAll(":", "")}`;
   const location = useLocation();
   const configuredChildren = item.section === "about"
-    ? localizedAboutItems(locale).slice(1).map((child) => ({ label: child.title, to: child.path }))
+    ? localizedAboutItems(locale).filter(child => child.path !== item.to).map((child) => ({ label: child.title, to: child.path }))
     : item.children ?? [];
   const isSectionActive = Boolean(
     item.to && (location.pathname === item.to || location.pathname.startsWith(`${item.to}/`)),
@@ -283,7 +283,7 @@ export function PublicLayout() {
     setOpenGroup((prev) => (prev === label ? null : label));
 
   // Design-system navigation (INCAS Design System, Parchment Daylight):
-  // Home, Events (Discover/Register), Calendar, Karaoke, Team + Join us CTA.
+  // Home, Events (Discover/Register), Calendar, Offers, Team + Join us CTA.
   const de = locale === "de";
   const nav: SiteNavItem[] = [
     { label: de ? "Start" : "Home", to: "/" },
@@ -296,8 +296,8 @@ export function PublicLayout() {
       ],
     },
     { label: de ? "Kalender" : "Calendar", to: "/calendar" },
-    { label: "Karaoke", to: "/karaoke" },
-    { label: "Team", to: "/about/team" },
+    { label: de ? "Angebote" : "Offers", to: "/offers", children: site?.offers.pages.map(page => ({ label: page.title, to: page.to })) },
+    { label: "Team", to: "/about/team", section: "about" },
   ] as SiteNavItem[];
   const footer = site?.footer;
 

@@ -36,11 +36,6 @@ export function applyColorScheme(dark: boolean) {
   root.style.colorScheme = dark ? "dark" : "";
 }
 
-/** Applied before the first render so an admin's dark choice does not flash light. */
-export function applyStoredColorScheme() {
-  applyColorScheme(readStoredDark());
-}
-
 type ColorSchemeState = {
   /** Whether the switch is offered (an admin capability is active). */
   available: boolean;
@@ -54,8 +49,7 @@ export function ColorSchemeProvider({ children }: { children: ReactNode }) {
   const session = useSession();
   const [preferDark, setPreferDark] = useState(readStoredDark);
   const available = session.capabilities.length > 0;
-  // Keep the stored choice while the session is still loading to avoid a flash.
-  const dark = preferDark && (available || session.loading);
+  const dark = preferDark && available && !session.loading;
 
   useEffect(() => {
     applyColorScheme(dark);

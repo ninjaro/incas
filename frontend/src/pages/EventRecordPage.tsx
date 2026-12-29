@@ -1,3 +1,4 @@
+import { useData } from "../data/DataProviderContext";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Link, Navigate, useParams } from "react-router-dom";
@@ -164,6 +165,7 @@ function DishCard({ dish, recordTitle, locale }: { dish: RecordDish; recordTitle
 }
 
 export function EventRecordPage() {
+  const { isDemo } = useData();
   const { record: recordId } = useParams();
   const record = recordId ? EDITION_RECORDS[recordId] : undefined;
   const [openDeck, setOpenDeck] = useState<RecordDoc | null>(null);
@@ -178,7 +180,7 @@ export function EventRecordPage() {
     }
   }, [record?.id]);
 
-  if (!record) return <Navigate to="/events/archive" replace />;
+  if (!isDemo || !record) return <Navigate to="/events/archive" replace />;
   const fmt = archiveFormats(locale).find((entry) => entry.key === record.formatKey);
 
   return (

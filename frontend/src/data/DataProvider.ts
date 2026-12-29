@@ -1,3 +1,4 @@
+import type { MeetingMinute, TutorDate, TutorInput, TutorSummary } from "../api/types";
 import type {
   AdminPost,
   AdminPayment,
@@ -79,6 +80,15 @@ export interface DataProvider {
     note?: string,
   ): Promise<{ publicTheme: string; forcedAt: string; nextChangeAt: string }>;
   getThemeAudit(page?: string): Promise<{ entries: ThemeAuditEntry[] }>;
+
+  tutorSummary(slug: string): Promise<TutorSummary>;
+  applyTutor(slug: string, input: TutorInput): Promise<unknown>;
+  tutorDates(): Promise<TutorDate[]>;
+  confirmTutor(slug: string, id: number, confirmed: boolean): Promise<unknown>;
+
+  getMinutes(): Promise<MeetingMinute[]>;
+  saveMinutes(id: number | null, title: string, html: string, attachment?: File): Promise<MeetingMinute>;
+  refreshOverview(month: string): Promise<AdminPost>;
 
   getAdminPosts(params?: { status?: string; page?: number }): Promise<AdminPostsResponse>;
   getAdminPost(id: number): Promise<AdminPost>;

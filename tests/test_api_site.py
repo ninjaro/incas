@@ -20,7 +20,8 @@ def test_public_content_has_sections_image_metadata_and_one_offers_source():
                 assert page["image_width"] > 0
                 assert page["image_height"] > 0
     for locale, catalog in SITE_OFFERS.items():
-        assert len(catalog["pages"]) == 9
+        assert len(catalog["pages"]) == 10
+        assert any(page["url"] == "/karaoke" for page in catalog["pages"])
         for offer in catalog["pages"]:
             if offer.get("event_kind"):
                 assert offer["event_kind"] in EVENT_KINDS, (locale, offer["title"])

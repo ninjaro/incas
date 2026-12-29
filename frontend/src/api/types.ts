@@ -7,6 +7,8 @@ export type PageId =
 
 export type Capability =
   | "posts"
+  | "minutes"
+  | "cafe_tutors"
   | "event_registrations"
   | "event_registrations_view"
   | "event_registrations_checkin"
@@ -169,6 +171,7 @@ export type ThemeAuditEntry = {
 export type PostStatus = "draft" | "scheduled" | "published" | "archived";
 
 export type AdminPost = {
+  tutorLimit?: number;
   id: number;
   slug: string;
   title: string;
@@ -217,6 +220,7 @@ export type AdminPostsResponse = {
 };
 
 export type PostInput = Partial<{
+  tutorLimit: number;
   title: string;
   summary: string;
   body: string;
@@ -655,3 +659,20 @@ export interface ContentPageResponse {
     preset?: Record<string, string>;
   } | null;
 }
+
+export type MeetingMinute = {
+  id: number;
+  title: string;
+  html: string;
+  updatedAt: string;
+  attachment: string | null;
+};
+
+export type TutorInput = { email: string; language: string; fluent: boolean };
+export type TutorDate = {
+  slug: string;
+  startsAt: string;
+  limit: number;
+  tutors: { id: number; language: string; email: string; confirmed: boolean }[];
+};
+export type TutorSummary = { open: boolean; languages: string[] };

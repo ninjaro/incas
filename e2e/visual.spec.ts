@@ -11,7 +11,7 @@ async function go(page: Page, route: string, ready = ".shell-main") {
 }
 
 async function snapshot(page: Page, name: string) {
-  await expect(page.locator(".shell-main")).toHaveScreenshot(name, {
+  await expect.soft(page.locator(".shell-main")).toHaveScreenshot(name, {
     mask: [page.locator(".event-map-canvas")],
     maskColor: "#f4e7dc",
   });
@@ -31,7 +31,7 @@ test("public and admin visual regression matrix", async ({ page }) => {
   }
 
   await go(page, "/offers");
-  await expect(page.locator(".offers-grid .offers-card")).toHaveCount(9);
+  await expect(page.locator(".offers-grid .offers-card")).toHaveCount(10);
   const firstCard = page.locator(".offers-card").first();
   const secondCard = page.locator(".offers-card").nth(1);
   expect((await firstCard.boundingBox())?.y).toBe((await secondCard.boundingBox())?.y);
@@ -78,16 +78,16 @@ test("public and admin visual regression matrix", async ({ page }) => {
 test("@mobile mobile navigation visual regression", async ({ page }) => {
   await page.goto("/");
   await page.locator(".site-nav-menu-toggle").click();
-  await expect(page).toHaveScreenshot("mobile-navigation.png");
+  await expect.soft(page).toHaveScreenshot("mobile-navigation.png");
 });
 
 test("desktop About disclosure visual regression", async ({ page }) => {
   await page.goto("/#/about/team");
-  const disclosure = page.locator(".site-nav-group-disclosure");
+  const disclosure = page.locator('[data-nav-group="Team"]');
   await disclosure.click();
   await expect(disclosure).toHaveAttribute("aria-expanded", "true");
   await expect(page.locator('.site-nav-links [aria-current="page"]')).toHaveCount(1);
-  await expect(page).toHaveScreenshot("about-submenu-desktop.png");
+  await expect.soft(page).toHaveScreenshot("about-submenu-desktop.png");
 });
 
 test("@mobile public sections remain responsive at 320px", async ({ page }) => {
@@ -95,15 +95,15 @@ test("@mobile public sections remain responsive at 320px", async ({ page }) => {
   await page.goto("/#/about");
   await expect(page.locator("body")).toHaveJSProperty("scrollWidth", 320);
   await expect(page.locator(".letter-scene")).toBeVisible();
-  await expect(page).toHaveScreenshot("about-overview-320.png", { fullPage: true });
+  await expect.soft(page).toHaveScreenshot("about-overview-320.png", { fullPage: true });
 
   await page.goto("/#/offers");
   await expect(page.locator("body")).toHaveJSProperty("scrollWidth", 320);
   await expect(page.locator(".offers-card").first()).toBeVisible();
-  await expect(page).toHaveScreenshot("offers-320.png", { fullPage: true });
+  await expect.soft(page).toHaveScreenshot("offers-320.png", { fullPage: true });
 
   await page.locator(".site-nav-menu-toggle").click();
   await page.getByRole("button", { name: "Open submenu: Events" }).click();
   await expect(page.getByRole("button", { name: "Close submenu: Events" })).toHaveAttribute("aria-expanded", "true");
-  await expect(page).toHaveScreenshot("about-submenu-mobile.png");
+  await expect.soft(page).toHaveScreenshot("about-submenu-mobile.png");
 });

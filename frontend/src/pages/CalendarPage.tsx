@@ -1,3 +1,4 @@
+import { berlinDay } from "../utils/datetime";
 import { useEffect, useRef, useState } from "react";
 import type { CSSProperties } from "react";
 import { Link, useSearchParams } from "react-router-dom";
@@ -19,18 +20,23 @@ function dateKey(date: Date) {
 }
 
 function eventDateKey(event: PublicPost) {
-  return event.startsAt ? dateKey(new Date(event.startsAt)) : "";
+  return event.startsAt ? dateKey(berlinDay(event.startsAt)) : "";
 }
 
 export function buildCells(year: number, month: number, events: PublicPost[]): DayCell[] {
   const first = new Date(year, month - 1, 1);
   const leading = (first.getDay() + 6) % 7;
   const start = new Date(year, month - 1, 1 - leading);
+  const days = new Map<string, PublicPost[]>();
+  for (const event of events) {
+    const key = eventDateKey(event);
+    days.set(key, [...(days.get(key) ?? []), event]);
+  }
   return Array.from({ length: 42 }, (_, index) => {
     const date = new Date(start);
     date.setDate(start.getDate() + index);
     const key = dateKey(date);
-    return { date, inMonth: date.getMonth() === month - 1, events: events.filter((event) => eventDateKey(event) === key) };
+    return { date, inMonth: date.getMonth() === month - 1, events: days.get(key) ?? [] };
   });
 }
 
@@ -40,7 +46,7 @@ export function groupEventsByWeek(events: PublicPost[]) {
     .sort((left, right) => (left.startsAt ?? "").localeCompare(right.startsAt ?? ""))
     .forEach((event) => {
       if (!event.startsAt) return;
-      const start = new Date(event.startsAt);
+      const start = berlinDay(event.startsAt);
       start.setHours(0, 0, 0, 0);
       start.setDate(start.getDate() - ((start.getDay() + 6) % 7));
       const key = dateKey(start);
@@ -86,7 +92,7 @@ export const CAL_FILTERS: { key: string; label: string; labelDe: string; dot: st
 
 export function filterTypeOf(event: PublicPost): string | null {
   const entry = CAL_FILTERS.find((filter) => filter.kinds.includes(event.eventKind ?? ""));
-  return entry ? entry.key : null;
+  return entry?.key ?? event.eventKind ?? "other";
 }
 
 function eventHidden(event: PublicPost, active: string[]): boolean {
@@ -95,11 +101,11 @@ function eventHidden(event: PublicPost, active: string[]): boolean {
   return !type || !active.includes(type);
 }
 
-function MonthGrid({ year, month, events, locale, minimal = false, activeFilters = [] }: { year: number; month: number; events: PublicPost[]; locale: string; minimal?: boolean; activeFilters?: string[] }) {
+function MonthGrid({ year, month, events, locale, minimal = false }: { year: number; month: number; events: PublicPost[]; locale: string; minimal?: boolean }) {
   const [selected, setSelected] = useState<DayCell | null>(null);
   const cells = buildCells(year, month, events);
   const weekdays = Array.from({ length: 7 }, (_, index) => new Intl.DateTimeFormat(locale, { weekday: "short" }).format(new Date(2026, 0, 5 + index)));
-  const today = dateKey(new Date());
+  const today = dateKey(berlinDay(new Date()));
   return (
     <>
       <div className={`cal-grid${minimal ? " is-public-grid" : ""}`} role="grid" aria-label={new Intl.DateTimeFormat(locale, { month: "long", year: "numeric" }).format(new Date(year, month - 1, 1))}>
@@ -111,8 +117,7 @@ function MonthGrid({ year, month, events, locale, minimal = false, activeFilters
           const isToday = dateKey(cell.date) === today;
           const weekend = cell.date.getDay() === 0 || cell.date.getDay() === 6;
           const eventState = hasEvents ? (cell.events.some((event) => event.isLive) ? " has-upcoming" : " has-archived") : "";
-          const allHidden = hasEvents && cell.events.every((event) => eventHidden(event, activeFilters));
-          const classes = `cal-cell${cell.inMonth ? "" : " is-outside"}${weekend ? " is-weekend" : ""}${isToday ? " is-today" : ""}${hasEvents ? " has-events" : ""}${eventState}${allHidden ? " is-dimmed" : ""}`;
+          const classes = `cal-cell${cell.inMonth ? "" : " is-outside"}${weekend ? " is-weekend" : ""}${isToday ? " is-today" : ""}${hasEvents ? " has-events" : ""}${eventState}`;
           if (minimal) {
             const eventLabel = locale === "de" ? `${cell.events.length} Events` : `${cell.events.length} events`;
             return <button key={dateKey(cell.date)} type="button" className={classes} role="gridcell" aria-current={isToday ? "date" : undefined} aria-label={`${new Intl.DateTimeFormat(locale, { day: "numeric", month: "long" }).format(cell.date)}${hasEvents ? `, ${eventLabel}` : ""}`} onClick={() => hasEvents ? setSelected(cell) : setSelected(null)}><span>{cell.date.getDate()}</span></button>;
@@ -125,12 +130,11 @@ function MonthGrid({ year, month, events, locale, minimal = false, activeFilters
             <div key={dateKey(cell.date)} className={classes} role="gridcell">
               {cell.date.getDate()}
               {cell.events.slice(0, 2).map((event) => {
-                const hidden = eventHidden(event, activeFilters);
                 return (
                   <span key={event.slug}>
-                    <Link to={`/events/${event.slug}`} className={`cal-chip${hidden ? " is-hidden" : ""}`} data-type={filterTypeOf(event) ?? undefined}>{event.title.full}</Link>
+                    <Link to={`/events/${event.slug}`} className="cal-chip" data-type={filterTypeOf(event) ?? undefined}>{event.title.full}</Link>
                     {event.startsAt ? (
-                      <button type="button" className={`cal-save${hidden ? " is-hidden" : ""}`} title={locale === "de" ? "Im Kalender speichern" : "Save to calendar"} onClick={() => downloadEventIcs(event)}>
+                      <button type="button" className="cal-save" title={locale === "de" ? "Im Kalender speichern" : "Save to calendar"} onClick={() => downloadEventIcs(event)}>
                         <i className="bi bi-calendar-plus" aria-hidden="true" /> {locale === "de" ? "Speichern" : "Save"}
                       </button>
                     ) : null}
@@ -161,7 +165,7 @@ function Timeline({ events, locale }: { events: PublicPost[]; locale: string }) 
 function Board({ events, locale }: { events: PublicPost[]; locale: string }) {
   if (!events.length) return <EmptyState>{locale === "de" ? "Keine Events in diesem Monat." : "No events this month."}</EmptyState>;
   return <div className="calendar-board">{events.map((event, index) => {
-    const date = event.startsAt ? new Date(event.startsAt) : null;
+    const date = event.startsAt ? berlinDay(event.startsAt) : null;
     return <article key={event.slug} className={`calendar-board-item board-tone-${index % 3}`}><Link className="calendar-board-link card-primary-link" to={`/events/${event.slug}`} aria-label={event.title.full}><div className="calendar-board-date">{date ? <><strong>{date.getDate()}</strong><span>{new Intl.DateTimeFormat(locale, { month: "short" }).format(date)}</span></> : null}</div><div><div className="event-card-type"><EventMarker eventKind={event.eventKind} />{event.eventKind ? getEventKind(event.eventKind)?.label[locale === "de" ? "de" : "en"] : null}</div><EventTitle title={event.title} /><p>{event.summary}</p>{event.registration ? <EventPaymentNotice registration={event.registration} locale={locale} /> : null}</div></Link></article>;
   })}</div>;
 }
@@ -180,19 +184,30 @@ export function CalendarPage() {
   const data = useData();
   const { locale } = useLocale();
   const { theme, isPreview } = usePublicTheme("calendar");
-  const now = new Date();
-  const [searchParams] = useSearchParams();
-  const [cursor, setCursor] = useState(() => {
-    const match = searchParams.get("month")?.match(/^(\d{4})-(\d{2})$/);
-    const year = match ? Number(match[1]) : now.getFullYear();
-    const month = match ? Number(match[2]) : now.getMonth() + 1;
-    return month >= 1 && month <= 12 ? { year, month } : { year: now.getFullYear(), month: now.getMonth() + 1 };
-  });
+  const now = berlinDay(new Date());
+  const [searchParams, setSearchParams] = useSearchParams();
+  const match = searchParams.get("month")?.match(/^(\d{4})-(0[1-9]|1[0-2])$/);
+  const cursor = match && Number(match[1]) >= 1000
+    ? { year: Number(match[1]), month: Number(match[2]) }
+    : { year: now.getFullYear(), month: now.getMonth() + 1 };
   const calendar = useAsync(() => data.getCalendar(cursor.year, cursor.month), [data, cursor.year, cursor.month]);
-  const shift = (delta: number) => setCursor(({ year, month }) => { const date = new Date(year, month - 1 + delta, 1); return { year: date.getFullYear(), month: date.getMonth() + 1 }; });
+  const jump = (date: Date) => {
+    const params = new URLSearchParams(searchParams);
+    params.set("month", dateKey(date).slice(0, 7));
+    setSearchParams(params);
+  };
+  const shift = (delta: number) => jump(new Date(cursor.year, cursor.month - 1 + delta, 1));
   const events = calendar.data?.events ?? [];
   const de = locale === "de";
   const [activeFilters, setActiveFilters] = useState<string[]>([]);
+  useEffect(() => setActiveFilters([]), [cursor.year, cursor.month]);
+  const filters = Array.from(new Set(events.map(event => event.eventKind ?? "other"))).map(kind => {
+    const label = getEventKind(kind)?.label;
+    const fallback = kind.replaceAll("_", " ");
+    return CAL_FILTERS.find(filter => filter.kinds.includes(kind)) ?? {
+      key: kind, dot: "#55622e", label: label?.en ?? fallback, labelDe: label?.de ?? (kind === "other" ? "Sonstiges" : fallback),
+    };
+  });
   const toggleFilter = (key: string) => {
     setActiveFilters((current) => current.includes(key) ? current.filter((k) => k !== key) : [...current, key]);
   };
@@ -223,10 +238,9 @@ export function CalendarPage() {
   const dropLabel = activeFilters.length === 0
     ? (de ? "Alles" : "Everything")
     : activeFilters.length === 1
-      ? (CAL_FILTERS.find((f) => f.key === activeFilters[0])?.[de ? "labelDe" : "label"] ?? "")
+      ? (filters.find((f) => f.key === activeFilters[0])?.[de ? "labelDe" : "label"] ?? "")
       : de ? `${activeFilters.length} Typen` : `${activeFilters.length} types`;
   const visibleEvents = events.filter((event) => !eventHidden(event, activeFilters));
-  const isGridTheme = !["agenda", "timeline", "board", "cards", "table"].includes(theme);
 
   return (
     <>
@@ -239,6 +253,15 @@ export function CalendarPage() {
         <button type="button" className="btn btn-outline btn-sm" onClick={() => shift(-1)}>{de ? "← Zurück" : "← Previous"}</button>
         <h2>{new Intl.DateTimeFormat(locale, { month: "long", year: "numeric" }).format(new Date(cursor.year, cursor.month - 1, 1))}</h2>
         <button type="button" className="btn btn-outline btn-sm" onClick={() => shift(1)}>{de ? "Weiter →" : "Next →"}</button>
+      </div>
+      <div className="cal-jump">
+        <select aria-label={de ? "Monat" : "Month"} value={cursor.month} onChange={e => jump(new Date(cursor.year, Number(e.target.value) - 1, 1))}>
+          {Array.from({ length: 12 }, (_, i) => <option key={i} value={i + 1}>{new Date(2026, i, 1).toLocaleDateString(locale, { month: "long" })}</option>)}
+        </select>
+        <input aria-label={de ? "Jahr" : "Year"} type="number" min="1000" max="9999" key={cursor.year} defaultValue={cursor.year}
+          onChange={e => { if (e.target.validity.valid && e.target.value.length === 4) jump(new Date(e.target.valueAsNumber, cursor.month - 1, 1)); }}
+          onBlur={e => { e.target.value = String(cursor.year); }} />
+        <button type="button" className="btn btn-outline btn-sm" onClick={() => jump(now)}>{de ? "Heute" : "Today"}</button>
       </div>
       <div className="cal-filters" role="group" aria-label={de ? "Nach Eventtyp filtern" : "Filter by event type"} ref={filtersRef}>
         <span className="cal-filters-label">{de ? "Zeige" : "Show"}</span>
@@ -259,7 +282,7 @@ export function CalendarPage() {
             {de ? "Alles" : "Everything"}
             {phone ? <i className="bi bi-check-lg tick" aria-hidden="true" /> : null}
           </button>
-          {CAL_FILTERS.map((filter) => (
+          {filters.map((filter) => (
             <button
               key={filter.key}
               type="button"
@@ -279,7 +302,7 @@ export function CalendarPage() {
           ? de ? `${events.length} Events in diesem Monat` : `${events.length} events this month`
           : de ? `${visibleEvents.length} von ${events.length} Events angezeigt` : `${visibleEvents.length} of ${events.length} events shown`}
       </p>
-      {calendar.loading ? <Loading /> : calendar.error ? <ErrorState error={calendar.error} onRetry={calendar.reload} /> : theme === "agenda" ? <Agenda events={visibleEvents} locale={locale} /> : theme === "timeline" ? <Timeline events={visibleEvents} locale={locale} /> : theme === "board" ? <Board events={visibleEvents} locale={locale} /> : theme === "cards" ? <CardList events={visibleEvents} locale={locale} /> : theme === "table" ? <EventTable events={visibleEvents} locale={locale} /> : <MonthGrid year={cursor.year} month={cursor.month} events={isGridTheme ? events : visibleEvents} locale={locale} minimal={theme === "public-grid"} activeFilters={activeFilters} />}
+      {calendar.loading ? <Loading /> : calendar.error ? <ErrorState error={calendar.error} onRetry={calendar.reload} /> : theme === "agenda" ? <Agenda events={visibleEvents} locale={locale} /> : theme === "timeline" ? <Timeline events={visibleEvents} locale={locale} /> : theme === "board" ? <Board events={visibleEvents} locale={locale} /> : theme === "cards" ? <CardList events={visibleEvents} locale={locale} /> : theme === "table" ? <EventTable events={visibleEvents} locale={locale} /> : <MonthGrid year={cursor.year} month={cursor.month} events={visibleEvents} locale={locale} minimal={theme === "public-grid"} />}
     </>
   );
 }

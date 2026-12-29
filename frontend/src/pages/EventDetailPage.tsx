@@ -1,3 +1,4 @@
+import { CafeTutors } from "../features/tutors/CafeTutors";
 import { useEffect } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 
@@ -58,7 +59,7 @@ export function EventDetailPage() {
           <div className="event-detail-type"><EventIcon eventKind={event.eventKind} /><EventMarker eventKind={event.eventKind} />{eventKindLabel ? <span>{eventKindLabel}</span> : null}</div>
           <EventTitle title={event.title} as="h1" />
           <p>{event.summary}</p>
-          <div className="event-card-flags">{event.isPinned ? <PinnedBadge locale={locale} /> : null}{event.publicationState === "archived" ? <ArchivedBadge locale={locale} /> : null}{event.registration ? <EventAvailability registration={event.registration} locale={locale} /> : null}</div>
+          <div className="event-card-flags">{event.isPinned ? <PinnedBadge locale={locale} /> : null}{event.publicationState === "archived" ? <ArchivedBadge locale={locale} /> : null}{event.isLive && event.registration ? <EventAvailability registration={event.registration} locale={locale} /> : null}</div>
         </div>
         {eventImage ? <img src={eventImage} alt="" /> : null}
       </header>
@@ -66,9 +67,10 @@ export function EventDetailPage() {
       <div className="event-detail-grid">
         <section className="event-detail-main">
           <EventDescription bodyHtml={event.bodyHtml ?? ""} summary={event.summary} />
+          {event.eventKind === "cafe_lingua" && event.isLive && <CafeTutors key={event.slug} event={event} />}
           {event.map ? <EventMap config={event.map} /> : null}
-          {event.eventKind === "karaoke" ? <KaraokeEventFeature eventSlug={event.slug} eventTitle={event.title.full} /> : null}
-          {event.registration ? <EventRegistrationForm event={event} /> : null}
+          {event.eventKind === "karaoke" && event.isLive ? <KaraokeEventFeature key={event.slug} eventSlug={event.slug} eventTitle={event.title.full} /> : null}
+          {event.registration ? <EventRegistrationForm key={event.slug} event={event} /> : null}
         </section>
         <aside className="event-detail-aside">
           <div className="card event-facts">

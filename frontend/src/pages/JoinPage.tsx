@@ -52,7 +52,7 @@ export function JoinPage() {
               <b>{de ? "Belohnung" : "Reward"}</b>
               <span>{de ? "Freunde auf vier Kontinenten" : "Friends on four continents"}</span>
             </p>
-            <Link to="/events#register-join" className="btn btn-primary btn-sm">{de ? "Komm vorbei" : "Come and find us"}</Link>
+            <Link to="/about/team-meetings" className="btn btn-primary btn-sm">{de ? "Komm vorbei" : "Come and find us"}</Link>
             <p className="wanted-foot">{de ? "Dienstags · 19:00 Uhr · Pontstr. 41" : "Tuesdays · 7:00 PM · Pontstr. 41"}</p>
           </div>
           <div className="wanted-tears" aria-hidden="true">
@@ -74,9 +74,9 @@ export function JoinPage() {
           <div className="card">
             <h3>{de ? "Mach im Team mit" : "Join the team"}</h3>
             {de ? (
-              <p>Du möchtest mitorganisieren? Das INCAS-Team trifft sich jeden <strong>Dienstag um 19:00 Uhr</strong> im INCAS-Büro im <strong>Humboldt-Haus</strong>. Das Treffen ist offen für alle: Komm einfach vorbei und lerne kennen, wer wir sind und was wir machen.</p>
+              <p>Du möchtest mitorganisieren? Das INCAS-Team trifft sich jeden <strong>Dienstag, meist um 19:00 Uhr, manchmal um 19:30 Uhr</strong> im INCAS-Büro im <strong>Humboldt-Haus (1. OG)</strong>. Das Treffen ist offen für alle: Komm einfach vorbei und lerne kennen, wer wir sind und was wir machen.</p>
             ) : (
-              <p>Want to help organize things? The INCAS team meets every <strong>Tuesday at 7:00 PM</strong> in the INCAS office at <strong>Humboldt-Haus</strong>. The meeting is open to everyone; just drop by and find out who we are and what we do.</p>
+              <p>Want to help organize things? The INCAS team meets every <strong>Tuesday, usually at 7 PM, sometimes at 7:30 PM</strong> in the INCAS office at <strong>Humboldt-Haus (first floor)</strong>. The meeting is open to everyone; just drop by and find out who we are and what we do.</p>
             )}
           </div>
           <div className="card">
@@ -87,6 +87,7 @@ export function JoinPage() {
                 : "Questions first? Follow us or send a message; we answer quickly."}
             </p>
             <div className="btn-row">
+              <Link to="/contact" className="btn btn-primary btn-sm">{de ? "Kontakt" : "Contact"}</Link>
               <a href="https://www.instagram.com/incas_aachen/" className="btn btn-outline btn-sm" target="_blank" rel="noreferrer"><i className="bi bi-instagram" aria-hidden="true" /> Instagram</a>
               <a href="https://www.facebook.com/INCASAachen/" className="btn btn-outline btn-sm" target="_blank" rel="noreferrer"><i className="bi bi-facebook" aria-hidden="true" /> Facebook</a>
             </div>
@@ -96,8 +97,8 @@ export function JoinPage() {
 
       <p className="tandem-note">
         {de
-          ? <>Suchst du lieber eine Sprachpartnerin oder einen Sprachpartner? Das ist ein eigenes Programm: <Link to="/events#register-tandem">für das Sprachtandem anmelden</Link>.</>
-          : <>Looking for a language partner instead? That is its own program: <Link to="/events#register-tandem">sign up for Language Tandem</Link>.</>}
+          ? <>Suchst du lieber eine Sprachpartnerin oder einen Sprachpartner? Das ist ein eigenes Programm: <Link to="/tandem">für das Sprachtandem anmelden</Link>.</>
+          : <>Looking for a language partner instead? That is its own program: <Link to="/tandem">sign up for Language Tandem</Link>.</>}
       </p>
     </>
   );

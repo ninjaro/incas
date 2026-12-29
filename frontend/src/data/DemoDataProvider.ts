@@ -1,3 +1,6 @@
+import type { MeetingMinute, TutorDate, TutorInput, TutorSummary } from "../api/types";
+import { fromDateTimeLocal, toDateTimeLocal } from "../utils/datetime";
+import { acceptsApplications } from "../domain/registration";
 import type {
   AdminPost,
   AdminSocialPublication,
@@ -37,7 +40,7 @@ import type {
   ThemeAuditEntry,
 } from "../api/types";
 import siteSnapshot from "../content/site.generated.json";
-import { PAGE_THEMES } from "../features/themes/registry";
+import { PAGE_THEMES, resolveTheme } from "../features/themes/registry";
 import { ApiError } from "../api/client";
 import type { DataProvider } from "./DataProvider";
 import { KARAOKE_TRACKING_BATCH_SIZE, trackKaraokeInBatches } from "./karaokeTracking";
@@ -60,6 +63,8 @@ class DemoError extends ApiError {
 
 const CAPABILITY_LABELS: Record<string, string> = {
   posts: "Posts and Events",
+  minutes: "Meeting Minutes",
+  cafe_tutors: "Café Lingua tutors",
   event_registrations: "Event Registrations (Full)",
   event_registrations_view: "Event Registrations (View)",
   event_registrations_checkin: "Event Registrations (Check-in)",
@@ -301,7 +306,7 @@ export class DemoDataProvider implements DataProvider {
 
   async getPublicConfig() {
     return {
-      themes: { ...this.publicThemes },
+      themes: Object.fromEntries(Object.entries(this.publicThemes).map(([id, value]) => [id, resolveTheme(id as PageId, value)])),
       integrations: {
         payment: { provider: "mock", isSimulated: true },
         social: { mode: "mock", isSimulated: true },
@@ -309,11 +314,20 @@ export class DemoDataProvider implements DataProvider {
     };
   }
 
+  private publicEvent(event: PublicPost): PublicPost {
+    if (!event.registration) return event;
+    const { placesRemaining, reservedCount, confirmedCount, waitingListCount, nonCancelledCount } = this.queueSummary(event);
+    return { ...event, registration: {
+      ...event.registration, placesRemaining, reservedCount, confirmedCount, waitingListCount, nonCancelledCount,
+      availability: !acceptsApplications(event) ? "closed" : placesRemaining ? "available" : "waiting_list",
+    } };
+  }
+
   async getPublicPosts() {
     return {
-      events: this.events.filter((event) => event.isLive),
+      events: this.events.filter((event) => event.isLive).map(event => this.publicEvent(event)),
       posts: demoPosts,
-      archivedEvents: this.events.filter((event) => !event.isLive),
+      archivedEvents: this.events.filter((event) => !event.isLive).map(event => this.publicEvent(event)),
     };
   }
 
@@ -326,7 +340,7 @@ export class DemoDataProvider implements DataProvider {
     }
     const post = [...this.events, ...demoPosts].find((entry) => entry.slug === canonicalSlug);
     if (!post) throw new DemoError("not_found", "Post not found.", 404);
-    return { ...post, bodyHtml: post.bodyHtml ?? "" };
+    return { ...this.publicEvent(post), bodyHtml: post.bodyHtml ?? "" };
   }
 
   async getCalendar(year: number, month: number) {
@@ -341,7 +355,7 @@ export class DemoDataProvider implements DataProvider {
       );
       return Number(parts.year) === year && Number(parts.month) === month;
     });
-    return { year, month, events };
+    return { year, month, events: events.map(event => this.publicEvent(event)) };
   }
 
   async getAdminThemes() {
@@ -350,14 +364,14 @@ export class DemoDataProvider implements DataProvider {
       pageId: pageId as PageId,
       name: page.name,
       defaultTheme: page.defaultTheme,
-      publicTheme: this.publicThemes[pageId],
+      publicTheme: resolveTheme(pageId as PageId, this.publicThemes[pageId]),
       myVote: this.myVotes[pageId] ?? null,
       forceLock: this.forceLock(pageId),
       themes: Object.entries(page.themes).map(([themeId, theme]) => ({
         themeId,
         name: theme.name,
         description: theme.description,
-        enabled: true,
+        enabled: theme.enabled !== false,
         isDefault: themeId === page.defaultTheme,
         votes: this.votes[pageId]?.[themeId] ?? 0,
       })),
@@ -379,6 +393,7 @@ export class DemoDataProvider implements DataProvider {
 
   async voteTheme(page: PageId, theme: string) {
     this.require("theme_review");
+    if (resolveTheme(page, theme) !== theme) throw new DemoError("invalid_theme", "Theme unavailable.", 422);
     const previous = this.myVotes[page];
     const pageVotes = (this.votes[page] ??= {});
     if (previous) pageVotes[previous] = Math.max((pageVotes[previous] ?? 1) - 1, 0);
@@ -389,6 +404,7 @@ export class DemoDataProvider implements DataProvider {
 
   async forceTheme(page: PageId, theme: string, note?: string) {
     this.require("theme_force");
+    if (resolveTheme(page, theme) !== theme) throw new DemoError("invalid_theme", "Theme unavailable.", 422);
     const lock = this.forceLock(page);
     if (lock.isLocked) {
       throw new DemoError("theme_force_locked", "This page theme cannot be changed yet.", 409, {
@@ -419,6 +435,89 @@ export class DemoDataProvider implements DataProvider {
     return {
       entries: page ? this.themeAudit.filter((entry) => entry.pageId === page) : this.themeAudit,
     };
+  }
+
+  private minutes: MeetingMinute[] = [{
+    id: 1, title: "Demo · INCAS", html: "<p>Demo meeting · Café Lingua</p>",
+    updatedAt: new Date().toISOString(), attachment: null,
+  }];
+
+  private tutors = new Map<string, TutorDate["tutors"]>();
+
+  private cafeDates(): TutorDate[] {
+    return this.adminPosts.flatMap(post => {
+      if (post.eventKind !== "cafe_lingua" || !post.isActive || !post.startsAt ||
+          Date.parse(post.endsAt ?? post.startsAt) <= Date.now()) {
+        this.tutors.delete(post.slug);
+        return [];
+      }
+      return [{ slug: post.slug, startsAt: post.startsAt, limit: post.tutorLimit ?? 0, tutors: this.tutors.get(post.slug) ?? [] }];
+    });
+  }
+
+  async tutorSummary(slug: string): Promise<TutorSummary> {
+    const date = this.cafeDates().find(item => item.slug === slug);
+    const confirmed = date?.tutors.filter(t => t.confirmed) ?? [];
+    return { open: confirmed.length < (date?.limit ?? 0), languages: [...new Set(confirmed.map(t => t.language))] };
+  }
+
+  async applyTutor(slug: string, input: TutorInput) {
+    if (!input.fluent || !input.language.trim() || !input.email.includes("@") || !(await this.tutorSummary(slug)).open) {
+      throw new DemoError("closed", "Tutor application unavailable.", 409);
+    }
+    const tutors = this.tutors.get(slug) ?? [];
+    const email = input.email.trim().toLowerCase();
+    if (!tutors.some(t => t.email === email)) {
+      this.tutors.set(slug, [...tutors, { email, id: this.nextId++, language: input.language.trim(), confirmed: false }]);
+    }
+  }
+
+  async tutorDates() {
+    this.require("cafe_tutors");
+    return this.cafeDates();
+  }
+
+  async confirmTutor(slug: string, id: number, confirmed: boolean) {
+    this.require("cafe_tutors");
+    const tutor = this.cafeDates().find(item => item.slug === slug)?.tutors.find(t => t.id === id);
+    if (!tutor || (confirmed && !(await this.tutorSummary(slug)).open)) throw new DemoError("closed", "Unavailable.", 409);
+    tutor.confirmed = confirmed;
+  }
+
+  async getMinutes() {
+    this.require("minutes");
+    return [...this.minutes];
+  }
+
+  async saveMinutes(id: number | null, title: string, html: string, attachment?: File) {
+    this.require("minutes");
+    const previous = this.minutes.find(item => item.id === id);
+    if (attachment && previous?.attachment) URL.revokeObjectURL(previous.attachment);
+    const minute = {
+      id: id ?? this.nextId++, title, html: sanitizeRichHtml(html), updatedAt: new Date().toISOString(),
+      attachment: attachment ? URL.createObjectURL(attachment) : previous?.attachment ?? null,
+    };
+    this.minutes = [minute, ...this.minutes.filter(item => item.id !== id)];
+    return minute;
+  }
+
+  async refreshOverview(month: string) {
+    this.require("posts");
+    const slug = "monthly-overview-" + month;
+    const current = this.adminPosts.find(item => item.slug === slug);
+    const rows = this.adminPosts
+      .filter(item => item.isActive && item.startsAt && toDateTimeLocal(item.startsAt).startsWith(month))
+      .sort((a, b) => Date.parse(a.startsAt!) - Date.parse(b.startsAt!))
+      .map(item => toDateTimeLocal(item.startsAt).replace("T", " ") + " " + item.title);
+    const scheduled = fromDateTimeLocal(month + "-01T00:05")!;
+    const publishAt = Date.parse(scheduled) > Date.now() ? scheduled : null;
+    const input: PostInput = {
+      title: month + " · INCAS", body: ["Last refreshed: " + toDateTimeLocal(new Date()), ...rows].join("\n"),
+      status: publishAt ? "scheduled" : "published", publishAt, isPinned: true,
+    };
+    const post = current ? await this.updatePost(current.id, input) : await this.createPost(input);
+    post.slug = slug;
+    return post;
   }
 
   async getAdminPosts(params?: { status?: string; page?: number }) {
@@ -459,6 +558,7 @@ export class DemoDataProvider implements DataProvider {
       isActive: ["published", "scheduled"].includes(input.status ?? "draft"),
       isPinned: Boolean(input.isPinned),
       imageUrl: input.imageUrl ?? "",
+      tutorLimit: input.tutorLimit ?? 0,
       registrationLimitEnabled: Boolean(input.registrationLimitEnabled),
       registrationLimit: input.registrationLimit ?? null,
       registrationPriceCents: input.registrationPriceCents ?? null,
@@ -497,6 +597,7 @@ export class DemoDataProvider implements DataProvider {
       "summary",
       "body",
       "eventKind",
+      "tutorLimit",
       "startsAt",
       "endsAt",
       "durationMinutes",
@@ -1191,12 +1292,14 @@ export class DemoDataProvider implements DataProvider {
 
   async registerForEvent(slug: string, input: EventRegistrationInput): Promise<RegistrationRecord> {
     const event = this.events.find((entry) => entry.slug === slug);
-    if (!event?.registration) throw new DemoError("registration_unavailable", "Registration unavailable.", 422);
-    if (!input.firstName || !input.lastName || !input.email.includes("@") || !input.occupation) {
-      throw new DemoError("validation_failed", "Some fields are invalid.", 422, {
-        fields: { firstName: "Complete all required fields." },
-      });
+    if (!event?.registration || !acceptsApplications(event)) throw new DemoError("registration_unavailable", "Registration unavailable.", 422);
+    const fields: Record<string, string> = {};
+    for (const field of ["firstName", "lastName", "email", "occupation"] as const) {
+      if (!input[field].trim()) fields[field] = "This field is required.";
     }
+    if (!input.email.includes("@")) fields.email = "Enter a valid email address.";
+    if (event.eventKind === "breakfast" && !input.dietPreference) fields.dietPreference = "Choose a meal preference.";
+    if (Object.keys(fields).length) throw new DemoError("validation_failed", "Some fields are invalid.", 422, { fields });
     const duplicate = this.registrations.find(
       (entry) => entry.event.slug === slug
         && entry.email?.toLocaleLowerCase() === input.email.toLocaleLowerCase()

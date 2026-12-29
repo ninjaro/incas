@@ -1,3 +1,5 @@
+import { berlinDay } from "../utils/datetime";
+import { upcomingEvents } from "./eventFormats";
 import { useEffect, useRef, useState } from "react";
 import type { CSSProperties, ReactNode } from "react";
 import { createPortal } from "react-dom";
@@ -91,7 +93,7 @@ function HeroMap() {
       let path = geoPath(proj);
       let bounds = path.bounds(land);
       // Wide screens: size the hero to the viewport minus the nav and a
-      // ~130px peek, so "This month's events" shows above the fold; then fit
+      // ~130px peek, so "Upcoming events" shows above the fold; then fit
       // the WHOLE map inside that hero (narrower fit-by-height when the
       // width-fit map would be taller) - the world is never cropped. The
       // phone layout sizes the hero itself, so leave it alone there.
@@ -307,10 +309,10 @@ function HeroGlobe({ de }: { de: boolean }) {
 
 function formatStationTime(date: Date, locale: string): string {
   const lang = locale === "de" ? "de" : "en";
-  const weekday = date.toLocaleString(lang, { weekday: "short" });
-  const month = date.toLocaleString(lang, { month: "short" });
-  const time = date.toLocaleString(lang, { hour: "numeric", minute: "2-digit", hour12: lang === "en" });
-  return `${weekday} · ${month} ${date.getDate()} · ${time}`;
+  const weekday = date.toLocaleString(lang, { timeZone: "Europe/Berlin", weekday: "short" });
+  const month = date.toLocaleString(lang, { timeZone: "Europe/Berlin", month: "short" });
+  const time = date.toLocaleString(lang, { timeZone: "Europe/Berlin", hour: "numeric", minute: "2-digit", hour12: lang === "en" });
+  return `${weekday} · ${month} ${berlinDay(date).getDate()} · ${time}`;
 }
 
 const KIND_PHOTO: Record<string, string> = {
@@ -351,24 +353,19 @@ function SectionCompass() {
   );
 }
 
-/** N° 01: this month's events as photos pegged along a hanging string. */
+/** N° 01: upcoming events as photos pegged along a hanging string. */
 function EventsString({ events, locale }: { events: PublicPost[]; locale: string }) {
   const de = locale === "de";
-  const now = new Date();
-  const monthLabel = now.toLocaleString(de ? "de" : "en", { month: "long", year: "numeric" });
-  const lineup = events
-    .filter((event) => event.startsAt)
-    .map((event) => ({ event, date: new Date(event.startsAt as string) }))
-    .sort((a, b) => a.date.getTime() - b.date.getTime())
-    .slice(0, 4);
+  const heading = de ? "Bevorstehende Events" : "Upcoming events";
+  const lineup = events.slice(0, 4).map((event) => ({ event, date: new Date(event.startsAt!) }));
 
   return (
-    <section className="treasure landing-plain" aria-label={de ? `Events im ${monthLabel}` : `Upcoming events in ${monthLabel}`} style={{ position: "relative" }}>
+    <section className="treasure landing-plain" aria-label={heading} style={{ position: "relative" }}>
       <SectionCompass />
       <div className="landing-section-head">
         <h2>
-          <span className="section-no" aria-hidden="true">N° 01 · {monthLabel}</span>
-          {de ? "Die Events dieses Monats" : "This month's events"}
+          <span className="section-no" aria-hidden="true">N° 01</span>
+          {heading}
         </h2>
         <Link to="/calendar" className="btn btn-outline">{de ? "Kalender öffnen" : "View calendar"}</Link>
       </div>
@@ -379,7 +376,7 @@ function EventsString({ events, locale }: { events: PublicPost[]; locale: string
           <Link to="/calendar" className="btn btn-primary">{de ? "Zum Kalender" : "Go to the calendar"}</Link>
         </EmptyState>
       ) : (
-        <div className="ev-line" role="list" aria-label={de ? `Events im ${monthLabel} in Reihenfolge` : `${monthLabel} events in order`}>
+        <div className="ev-line" role="list" aria-label={heading}>
           <svg className="ev-string" viewBox="0 0 1200 34" preserveAspectRatio="none" aria-hidden="true" focusable="false">
             <path d="M 0 15 Q 75 30 150 14 Q 300 30 450 14 Q 600 30 750 14 Q 900 30 1050 14 Q 1125 30 1200 15" />
           </svg>
@@ -690,7 +687,7 @@ function TeamSpread({ locale }: { locale: string }) {
           <div className="team-note"><NoteArrow /></div>
           <div className="team-note note-up"><NoteArrow /></div>
           <span className="team-note-float" style={{ left: 105, top: 28 }}>
-            {de ? "Dienstags, 19 Uhr im Humboldt-Haus" : "Tuesdays, 7:00 PM at Humboldt-Haus"}
+            {de ? "Dienstags meist 19 Uhr, Humboldt-Haus (1. OG)" : "Tuesdays, usually 7 PM, Humboldt-Haus (first floor)"}
           </span>
           <span className="team-note-float" style={{ left: 81, top: 203 }}>
             {de ? "Alle sind willkommen, keine Einladung nötig" : "Everyone is welcome, no invite needed"}
@@ -844,6 +841,6 @@ export function LandingPage() {
   const [showArchive, setShowArchive] = useState(false);
   if (posts.loading || themeLoading) return <Loading />;
   if (posts.error || !posts.data) return <ErrorState error={posts.error} onRetry={posts.reload} />;
-  const content = posts.data;
+  const content = { ...posts.data, events: upcomingEvents(posts.data.events) };
   return <>{isPreview ? <p className="notice notice-info">{locale === "de" ? "Theme-Vorschau" : "Theme preview"}: <strong>{theme}</strong>.</p> : null}{theme === "editorial" ? <EditorialLanding data={content} locale={locale} /> : theme === "event-first" ? <EventFirstLanding data={content} locale={locale} /> : theme === "portal" ? <PortalLanding data={content} locale={locale} /> : <PlayfulLanding data={content} locale={locale} />}{content.archivedEvents.length ? <section className="landing-archive"><button type="button" className="btn btn-ghost" onClick={() => setShowArchive((value) => !value)} aria-expanded={showArchive}>{showArchive ? (locale === "de" ? "Vergangene Events ausblenden" : "Hide past events") : (locale === "de" ? "Vergangene Events anzeigen" : "Show past events")}</button>{showArchive ? <div className="event-grid">{content.archivedEvents.slice(0, 6).map((event) => <EventCard key={event.slug} event={event} locale={locale} compact />)}</div> : null}</section> : null}</>;
 }

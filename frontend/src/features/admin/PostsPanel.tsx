@@ -32,6 +32,7 @@ export type EditorState = {
   publishAt: string;
   status: PostStatus;
   imageUrl: string;
+  tutorLimit: string;
   registrationLimitEnabled: boolean;
   registrationLimit: string;
   registrationPriceCents: string;
@@ -65,6 +66,7 @@ export const EMPTY_EDITOR: EditorState = {
   publishAt: "",
   status: "draft",
   imageUrl: "",
+  tutorLimit: "0",
   registrationLimitEnabled: false,
   registrationLimit: "",
   registrationPriceCents: "",
@@ -99,6 +101,7 @@ function editorFromPost(post: AdminPost): EditorState {
     publishAt: toDateTimeLocal(post.publishAt),
     status: post.storedStatus,
     imageUrl: post.imageUrl,
+    tutorLimit: String(post.tutorLimit ?? 0),
     registrationLimitEnabled: post.registrationLimitEnabled,
     registrationLimit: post.registrationLimit?.toString() ?? "",
     registrationPriceCents: post.registrationPriceCents?.toString() ?? "",
@@ -134,6 +137,7 @@ export function editorToInput(editor: EditorState): PostInput {
     publishAt: fromDateTimeLocal(editor.publishAt),
     status: editor.status,
     imageUrl: editor.imageUrl,
+    tutorLimit: editor.eventKind === "cafe_lingua" ? Number(editor.tutorLimit) : 0,
     registrationLimitEnabled: editor.registrationLimitEnabled,
     registrationLimit: editor.registrationLimit ? Number(editor.registrationLimit) : null,
     registrationPriceCents: editor.registrationPriceCents
@@ -460,6 +464,11 @@ function PostEditor({
           </div>
           <Field label={de ? "Zusätzliche Feature-Flags (kommagetrennt)" : "Extra feature flags (comma separated)"}><input value={editor.featureFlags} onChange={(event) => set("featureFlags", event.target.value)} /></Field>
 
+          {editor.eventKind === "cafe_lingua" && (
+            <Field label={de ? "Tutorplätze (0 für geschlossen)" : "Tutor places (0 to close)"} error={fieldErrors.tutorLimit}>
+              <input type="number" min={0} max={1000} value={editor.tutorLimit} onChange={event => set("tutorLimit", event.target.value)} />
+            </Field>
+          )}
           <h4>{de ? "Anmeldung" : "Registration"}</h4>
           <div className="form-grid">
             <div className="field field-check">
@@ -676,7 +685,7 @@ function TemplatesTab({ onUse }: { onUse: (post: AdminPost) => void }) {
                   </div>
                 </td>
                 <td>{template.eventKind ? getEventKind(template.eventKind)?.label[locale] ?? template.eventKind : "—"}</td>
-                <td>{template.updatedAt ? new Date(template.updatedAt).toLocaleDateString(locale) : "—"}</td>
+                <td>{template.updatedAt ? new Date(template.updatedAt).toLocaleDateString(locale, { timeZone: "Europe/Berlin" }) : "—"}</td>
                 <td>
                   <div className="queue-actions">
                     <button
@@ -724,6 +733,33 @@ function TemplatesTab({ onUse }: { onUse: (post: AdminPost) => void }) {
         onCancel={() => setConfirmDelete(null)}
       />
     </>
+  );
+}
+
+function MonthlyOverview({ refresh }: { refresh: () => void }) {
+  const data = useData();
+  const de = useCurrentLocale() === "de";
+  const [month, setMonth] = useState(() => toDateTimeLocal(new Date()).slice(0, 7));
+  const [result, setResult] = useState("");
+  const [busy, setBusy] = useState(false);
+  return (
+    <form className="btn-row" onSubmit={async event => {
+      event.preventDefault();
+      setBusy(true);
+      try {
+        const post = await data.refreshOverview(month);
+        setResult((de ? "Aktualisiert: " : "Updated: ") + post.title);
+        refresh();
+      } catch {
+        setResult(de ? "Aktualisierung fehlgeschlagen." : "Refresh failed.");
+      } finally {
+        setBusy(false);
+      }
+    }}>
+      <label>{de ? "Angeheftete Monatsübersicht" : "Pinned monthly overview"} <input type="month" required value={month} onChange={event => setMonth(event.target.value)} /></label>
+      <button type="submit" className="btn btn-outline btn-sm" disabled={busy}>{de ? "Erstellen / Aktualisieren" : "Create / Refresh"}</button>
+      <span role="status">{result}</span>
+    </form>
   );
 }
 
@@ -783,6 +819,7 @@ export function PostsPanel() {
             <TemplatesTab onUse={(post) => setEditing(post)} />
           ) : (
             <>
+              <MonthlyOverview refresh={posts.reload} />
               <div className="filter-buttons" role="group" aria-label={de ? "Beitragsstatus" : "Post status"}>
                 {STATUS_FILTERS.map((status) => (
                   <button
@@ -826,8 +863,8 @@ export function PostsPanel() {
                         <td>
                           <StatusBadge status={post.status} />
                         </td>
-                        <td>{post.startsAt ? new Date(post.startsAt).toLocaleString(locale) : "—"}</td>
-                        <td>{post.publishAt ? new Date(post.publishAt).toLocaleString(locale) : "—"}</td>
+                        <td>{post.startsAt ? new Date(post.startsAt).toLocaleString(locale, { timeZone: "Europe/Berlin" }) : "—"}</td>
+                        <td>{post.publishAt ? new Date(post.publishAt).toLocaleString(locale, { timeZone: "Europe/Berlin" }) : "—"}</td>
                         <td>
                           <button
                             type="button"

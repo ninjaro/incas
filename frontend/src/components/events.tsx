@@ -296,9 +296,9 @@ export function EventIcon({ eventKind = null, icon, label }: { eventKind?: strin
 
 export function EventDate({ start, end, locale }: { start: string; end?: string | null; locale: string }) {
   const startDate = new Date(start);
-  const date = new Intl.DateTimeFormat(locale, { weekday: "short", day: "numeric", month: "short", year: "numeric" }).format(startDate);
-  const time = new Intl.DateTimeFormat(locale, { hour: "2-digit", minute: "2-digit" }).format(startDate);
-  const endTime = end ? new Intl.DateTimeFormat(locale, { hour: "2-digit", minute: "2-digit" }).format(new Date(end)) : null;
+  const date = new Intl.DateTimeFormat(locale, { timeZone: "Europe/Berlin", weekday: "short", day: "numeric", month: "short", year: "numeric" }).format(startDate);
+  const time = new Intl.DateTimeFormat(locale, { timeZone: "Europe/Berlin", hour: "2-digit", minute: "2-digit" }).format(startDate);
+  const endTime = end ? new Intl.DateTimeFormat(locale, { timeZone: "Europe/Berlin", hour: "2-digit", minute: "2-digit" }).format(new Date(end)) : null;
   return <time dateTime={start}>{date}, {time}{endTime ? ` - ${endTime}` : ""}</time>;
 }
 

@@ -226,11 +226,11 @@
   .register-aside .card { transform: none !important; }
 
   /* ---- Calendar: an agenda of the days that have something on ---- */
-  .cal-grid { display: flex !important; flex-direction: column; gap: 10px; }
-  .cal-grid-head { display: none; }
-  .cal-grid-row { display: contents; }
-  .cal-cell:not(:has(.cal-chip)), .cal-cell.is-dimmed { display: none; }
-  .cal-cell:has(.cal-chip) {
+  .cal-grid:not(.is-public-grid) { display: flex !important; flex-direction: column; gap: 10px; }
+  .cal-grid:not(.is-public-grid) .cal-grid-head { display: none; }
+  .cal-grid:not(.is-public-grid) .cal-grid-row { display: contents; }
+  .cal-grid:not(.is-public-grid) .cal-cell:not(:has(.cal-chip)), .cal-grid:not(.is-public-grid) .cal-cell.is-dimmed { display: none; }
+  .cal-grid:not(.is-public-grid) .cal-cell:has(.cal-chip) {
     display: grid;
     grid-template-columns: 44px 1fr;
     gap: 4px 14px;
@@ -240,9 +240,9 @@
     background: var(--paper);
     box-shadow: 0 1px 1px rgba(90, 55, 15, 0.08), 0 6px 14px rgba(90, 55, 15, 0.1);
   }
-  .cal-cell:has(.cal-chip)::first-line { font-weight: 700; }
-  .cal-cell .cal-chip { grid-column: 2; margin: 0; font-size: 1rem; padding: 6px 10px; }
-  .cal-cell .cal-save { grid-column: 2; margin-top: 2px; }
+  .cal-grid:not(.is-public-grid) .cal-cell:has(.cal-chip)::first-line { font-weight: 700; }
+  .cal-grid:not(.is-public-grid) .cal-cell .cal-chip { grid-column: 2; margin: 0; font-size: 1rem; padding: 6px 10px; }
+  .cal-grid:not(.is-public-grid) .cal-cell .cal-save { grid-column: 2; margin-top: 2px; }
   /* Seven chips wrap into three rows on a phone, so collapse them into a dropdown. */
   .cal-filters { position: relative; display: block !important; margin: 18px 0 4px; }
   .cal-filters-label { display: none; }

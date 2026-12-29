@@ -1,10 +1,12 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import type { FormEvent, MouseEvent as ReactMouseEvent } from "react";
+import type { MouseEvent as ReactMouseEvent } from "react";
 import { createPortal } from "react-dom";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 
-import { ApiError } from "../api/client";
-import type { Locale, PublicPost, RegistrationRecord } from "../api/types";
+import { EventRegistrationForm } from "../features/registration/EventRegistrationForm";
+import { acceptsApplications, registrationLink } from "../domain/registration";
+import { ErrorState, Loading } from "../components/ui";
+import type { Locale, PublicPost } from "../api/types";
 import { useData } from "../data/DataProviderContext";
 import { useAsync } from "../hooks/useAsync";
 import { useLocale } from "../i18n/LocaleContext";
@@ -28,6 +30,18 @@ type EventsTab = "discover" | "register" | "food";
 
 /* ---------- board poster ---------- */
 
+function BookingTag({ event, locale }: { event: PublicPost | null; locale: Locale }) {
+  if (!event) return null;
+  const de = locale === "de";
+  const queue = event.registration;
+  const label = !queue ? (de ? "Einfach vorbeikommen" : "Just show up")
+    : !acceptsApplications(event) ? (de ? "Anmeldung geschlossen" : "Registration closed")
+    : queue.availability === "waiting_list" ? (de ? "Warteliste" : "Waiting list")
+    : (de ? "Anmeldung erforderlich" : "Registration required");
+  const price = queue?.priceCents ? new Intl.NumberFormat(locale, { style: "currency", currency: queue.currency }).format(queue.priceCents / 100) : "";
+  return <span className={queue ? "poster-tag is-req" : "poster-tag"}>{label}{price && " · "}{price}{queue?.isDeposit && (de ? " Kaution" : " deposit")}</span>;
+}
+
 function BoardPoster({
   fmt,
   next,
@@ -42,7 +56,7 @@ function BoardPoster({
   const de = locale === "de";
   const nextLabel = (next && whenLabel(next.startsAt, locale)) ?? fmt.fallbackNext;
   const whereText = (next && whereLabel(next)) ?? fmt.fallbackWhere;
-  const href = fmt.plainHref ?? `/events/archive?e=${fmt.key}`;
+  const href = fmt.plainHref && next ? `/events/${next.slug}` : fmt.plainHref ?? `/events/archive?e=${fmt.key}`;
 
   const handleClick = (event: ReactMouseEvent<HTMLAnchorElement>) => {
     if (fmt.plainHref) return;
@@ -60,10 +74,10 @@ function BoardPoster({
       <span className="poster-rule" aria-hidden="true" />
       <span className="poster-meta">
         <span><b>{de ? "Nächstes" : "Next"}</b>{nextLabel}</span>
-        <span><b>{de ? "Wo" : "Where"}</b>{whereText}</span>
+        {whereText && <span><b>{de ? "Wo" : "Where"}</b>{whereText}</span>}
       </span>
       <span className="poster-foot">
-        <span className={`poster-tag${fmt.tagReq ? " is-req" : ""}`}>{fmt.tag}</span>
+        <BookingTag event={next} locale={locale} />
         <span className="poster-more">{de ? "Mehr lesen" : "Read more"} <i className="bi bi-arrow-right" aria-hidden="true" /></span>
       </span>
     </Link>
@@ -245,8 +259,9 @@ function PosterStack({
             </div>
           </div>
           <div className="ev-foot">
-            <span className={`poster-tag${fmt.tagReq ? " is-req" : ""}`}>{fmt.tag}</span>
-            <button type="button" className="btn btn-primary btn-sm" onClick={onRegister}>{de ? "Ich bin dabei" : "Sign me up"}</button>
+            <BookingTag event={next} locale={locale} />
+            {next && <Link className="btn btn-outline btn-sm" to={`/events/${next.slug}`}>{de ? "Zum Event" : "Details"}</Link>}
+            {next && acceptsApplications(next) && <button type="button" className="btn btn-primary btn-sm" onClick={onRegister}>{de ? "Ich bin dabei" : "Sign me up"}</button>}
             <button type="button" className="btn btn-outline btn-sm" onClick={() => go(1)}>
               {de ? "Wie es ist" : "What it is like"} <i className="bi bi-arrow-right" aria-hidden="true" />
             </button>
@@ -328,271 +343,35 @@ function PosterStack({
 
 /* ---------- registration letter ---------- */
 
-const MEAL_KINDS = new Set(["country_evening", "breakfast"]);
-
-function euro(cents: number, locale: Locale): string {
-  const amount = (cents / 100).toFixed(2).replace(/\.00$/, "");
-  return locale === "de" ? `${amount.replace(".", ",")} €` : `€${amount}`;
-}
-
-/** Option values stay English: they are stored and read by the team as-is. */
-const OCCUPATIONS = [
-  { value: "Student at RWTH Aachen", de: "Studierende*r an der RWTH Aachen" },
-  { value: "Student at FH Aachen", de: "Studierende*r an der FH Aachen" },
-  { value: "Other", de: "Sonstiges" },
-];
-const MEALS = [
-  { value: "Everything", de: "Alles" },
-  { value: "Vegetarian", de: "Vegetarisch" },
-  { value: "Vegan", de: "Vegan" },
-];
-const JOIN_INTERESTS = [
-  { value: "Not sure yet, show me around", de: "Weiß ich noch nicht, zeigt mir alles" },
-  { value: "International Tuesday", de: "International Tuesday" },
-  { value: "International Weekend (trips)", de: "International Weekend (Ausflüge)" },
-  { value: "International Breakfast", de: "Internationales Frühstück" },
-  { value: "Café Lingua / Language Exchange", de: "Café Lingua / Sprachaustausch" },
-  { value: "Accommodation Search", de: "Wohnungssuche" },
-  { value: "Public Relations (photos, posts, posters)", de: "Öffentlichkeitsarbeit (Fotos, Beiträge, Plakate)" },
-];
-
 function RegisterLetter({ events, preset, locale }: { events: PublicPost[]; preset: string | null; locale: Locale }) {
-  const data = useData();
   const de = locale === "de";
-  const [choice, setChoice] = useState<string>(preset ?? "");
-  const [firstName, setFirstName] = useState("");
-  const [lastName, setLastName] = useState("");
-  const [email, setEmail] = useState("");
-  const [occupation, setOccupation] = useState("");
-  const [meal, setMeal] = useState("");
-  const [comment, setComment] = useState("");
-  const [joinFun, setJoinFun] = useState("");
-  const [joinLanguages, setJoinLanguages] = useState("");
-  const [pending, setPending] = useState(false);
-  const [result, setResult] = useState<RegistrationRecord | null>(null);
-  const [joinRef, setJoinRef] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
-
-  useEffect(() => {
-    if (preset) { setChoice(preset); setResult(null); setJoinRef(null); }
-  }, [preset]);
-  useEffect(() => {
-    if (!choice && events.length) setChoice(events[0].slug);
-  }, [choice, events]);
-
-  const isTandem = choice === "language-tandem";
-  const isJoin = choice === "join-team";
-  const selected = useMemo(
-    () => events.find((event) => event.slug === choice) ?? null,
-    [events, choice],
-  );
-  const showMeal = !!selected && MEAL_KINDS.has(selected.eventKind ?? "");
-  const payment = selected?.registration && selected.registration.priceCents
-    ? selected.registration
-    : null;
-
-  const submit = async (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    setError(null);
-    setResult(null);
-    setJoinRef(null);
-    setPending(true);
-    try {
-      if (isJoin) {
-        const message = [
-          `I would like to help out. What sounds fun: ${joinFun || "not sure yet"}.`,
-          joinLanguages ? `Languages: ${joinLanguages}.` : "",
-          comment,
-        ].filter(Boolean).join("\n");
-        const res = await data.submitContact({
-          name: `${firstName} ${lastName}`.trim(),
-          email,
-          subject: "Join the team",
-          message,
-        });
-        setJoinRef(res.submissionId);
-      } else if (selected) {
-        const record = await data.registerForEvent(selected.slug, {
-          firstName,
-          lastName,
-          email,
-          occupation,
-          dietPreference: meal === "Vegetarian" ? "vegetarian" : meal === "Vegan" ? "vegan" : meal === "Everything" ? "omnivore" : "",
-          comment,
-        });
-        setResult(record);
-      }
-      setFirstName(""); setLastName(""); setEmail(""); setOccupation("");
-      setMeal(""); setComment(""); setJoinFun(""); setJoinLanguages("");
-      window.scrollTo({ top: 0, behavior: "smooth" });
-    } catch (err) {
-      if (err instanceof ApiError) {
-        const fields = Object.values(err.fields ?? {});
-        setError(fields.length ? fields.join(" ") : err.message);
-      } else {
-        setError(de ? "Etwas ist schiefgelaufen. Bitte versuche es erneut." : "Something went wrong. Please try again.");
-      }
-    } finally {
-      setPending(false);
-    }
-  };
+  const navigate = useNavigate();
+  const options = events.filter(acceptsApplications);
+  const selected = options.find(event => event.slug === preset);
+  if (!options.length) return <p role="status">{de ? "Zurzeit sind keine Anmeldungen offen." : "No events are accepting registrations right now."}</p>;
 
   return (
     <div className="register-layout">
-      <form className="letter-sheet register-form" aria-label={de ? "Für ein Event anmelden" : "Register for an event"} onSubmit={submit}>
-        <span className="letter-stamp" aria-hidden="true">
-          <img src={assetUrl("img/playful/stamp-globe.svg") ?? ""} alt="" />
-        </span>
+      <section className="letter-sheet register-form" aria-label={de ? "Für ein Event anmelden" : "Register for an event"}>
+        <span className="letter-stamp" aria-hidden="true"><img src={assetUrl("img/playful/stamp-globe.svg") ?? ""} alt="" /></span>
         <div className="letter-head"><span><b>INCAS</b> · Humboldt-Haus, Aachen</span><span>Pontstr. 41</span></div>
-        {result ? (
-          <div className="notice notice-ok" role="status">
-            {de ? "Anmeldung eingegangen! Deine Anmelde-ID ist" : "Registration received! Your application ID is"} <strong>{result.publicId}</strong>.{" "}
-            <Link to={result.trackingPath}>{de ? "Hier kannst du deinen Status verfolgen." : "Track your status here."}</Link>
-          </div>
-        ) : null}
-        {joinRef ? (
-          <div className="notice notice-ok" role="status">
-            {de ? "Super, wir halten Ausschau nach dir. Deine Referenz ist" : "Great, we will look out for you. Your reference is"} <strong>{joinRef}</strong>.
-          </div>
-        ) : null}
-        {error ? <div className="notice notice-bad" role="alert">{error}</div> : null}
-        <h3>{de ? "Ich bin dabei" : "Sign me up"}</h3>
-        <p className="letter-salutation">
-          {isJoin
-            ? (de ? "Liebes INCAS-Team, ich möchte gern mithelfen bei:" : "Dear INCAS team, I would like to help out with:")
-            : (de ? "Liebes INCAS-Team, ich möchte gern dabei sein bei:" : "Dear INCAS team, I would like to come along to:")}
-        </p>
+        <h2>{de ? "Ich bin dabei" : "Sign me up"}</h2>
+        <p className="letter-salutation">{de ? "Liebes INCAS-Team, ich möchte dabei sein bei:" : "Dear INCAS team, I would like to come along to:"}</p>
+        {preset && !selected && <p role="status">{de ? "Anmeldung für diesen Termin nicht möglich." : "This date is not accepting registrations."}</p>}
         <label className="field">
-          <span className="field-label">Event *</span>
-          <select value={choice} onChange={(event) => setChoice(event.target.value)} required>
-            {events.map((event) => (
-              <option key={event.slug} value={event.slug}>
-                {event.title.full}{whenLabel(event.startsAt, locale) ? ` · ${whenLabel(event.startsAt, locale)}` : ""}
-              </option>
-            ))}
-            <option value="language-tandem">{de ? "Sprachtandem (Partnervermittlung)" : "Language Tandem (partner matching)"}</option>
-            <option value="join-team">{de ? "Im Team mitmachen (Dienstagstreffen)" : "Join the team (Tuesday meeting)"}</option>
+          <span className="field-label">Event</span>
+          <select value={selected?.slug ?? ""} onChange={e => navigate("/events?event=" + encodeURIComponent(e.target.value) + "#register", { replace: true })}>
+            <option value="">{de ? "Event auswählen" : "Choose an event"}</option>
+            {options.map(event => <option key={event.slug} value={event.slug}>{event.title.full} · {whenLabel(event.startsAt, locale)}</option>)}
           </select>
         </label>
-
-        {payment ? (
-          <div className="payment-notice">
-            <span className="badge badge-warn">{de ? "Zahlung erforderlich" : "Payment required"}</span>
-            <span>{payment.isDeposit ? (de ? "Erstattbare Kaution" : "Refundable deposit") : (de ? "Preis" : "Price")} <strong>{euro(payment.priceCents ?? 0, locale)}</strong></span>
-            {payment.capacity ? <span className="payment-places">{payment.capacity} {de ? "Plätze" : "places"}</span> : null}
-          </div>
-        ) : null}
-
-        {isTandem ? (
-          <>
-            <p className="letter-note">
-              {de
-                ? "Das Tandem-Team sucht dir von Hand eine Partnerin oder einen Partner aus, meist innerhalb von ein bis zwei Wochen. Ihr bekommt beide eine Vorstellung per E-Mail. Der Tandem-Brief hat ein paar zusätzliche Fragen und deshalb eine eigene Seite."
-                : "The tandem team matches you with a partner by hand, usually within a week or two. You both get an email introduction. The tandem letter has a few extra questions, so it gets a page of its own."}
-            </p>
-            <div className="letter-signoff">
-              <span className="letter-signoff-text">{de ? "Ich freue mich darauf," : "Looking forward to it,"}<b>{de ? "Finde mir ein Tandem" : "Find me a partner"}</b></span>
-              <Link to="/tandem" className="btn btn-primary">{de ? "Tandem-Brief öffnen" : "Open the tandem letter"}</Link>
-            </div>
-          </>
-        ) : (
-          <>
-            {isJoin ? (
-              <p className="letter-note">
-                {de
-                  ? "Keine Bewerbung und keine Erfahrung nötig. Sag uns grob, wobei du gern helfen würdest, und wir stellen dich beim nächsten Dienstagstreffen der passenden Arbeitsgruppe vor."
-                  : "No application and no experience needed. Tell us roughly what you would enjoy helping with and we will introduce you to that working group at the next Tuesday meeting."}
-              </p>
-            ) : null}
-            <div className="register-fields">
-              <label className="field">
-                <span className="field-label">{de ? "Vorname" : "First name"} *</span>
-                <input autoComplete="given-name" required value={firstName} onChange={(e) => setFirstName(e.target.value)} />
-              </label>
-              <label className="field">
-                <span className="field-label">{de ? "Nachname" : "Last name"} *</span>
-                <input autoComplete="family-name" required value={lastName} onChange={(e) => setLastName(e.target.value)} />
-              </label>
-              <label className="field">
-                <span className="field-label">{de ? "E-Mail" : "Email"} *</span>
-                <input type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
-              </label>
-              {!isJoin ? (
-                <label className="field">
-                  <span className="field-label">{de ? "Tätigkeit" : "Occupation"} *</span>
-                  <select required value={occupation} onChange={(e) => setOccupation(e.target.value)}>
-                    <option value="">{de ? "Auswählen" : "Select"}</option>
-                    {OCCUPATIONS.map((option) => <option key={option.value} value={option.value}>{de ? option.de : option.value}</option>)}
-                  </select>
-                </label>
-              ) : null}
-              {showMeal ? (
-                <label className="field">
-                  <span className="field-label">{de ? "Essenswunsch" : "Meal preference"} *</span>
-                  <select required value={meal} onChange={(e) => setMeal(e.target.value)}>
-                    <option value="">{de ? "Auswählen" : "Select"}</option>
-                    {MEALS.map((option) => <option key={option.value} value={option.value}>{de ? option.de : option.value}</option>)}
-                  </select>
-                </label>
-              ) : null}
-              {isJoin ? (
-                <>
-                  <label className="field">
-                    <span className="field-label">{de ? "Was klingt nach Spaß?" : "What sounds fun?"} *</span>
-                    <select required value={joinFun} onChange={(e) => setJoinFun(e.target.value)}>
-                      <option value="">{de ? "Auswählen" : "Select"}</option>
-                      {JOIN_INTERESTS.map((option) => <option key={option.value} value={option.value}>{de ? option.de : option.value}</option>)}
-                    </select>
-                  </label>
-                  <label className="field">
-                    <span className="field-label">{de ? "Sprachen, die du sprichst" : "Languages you speak"}</span>
-                    <input placeholder={de ? "Deutsch, Englisch, …" : "German, English, …"} value={joinLanguages} onChange={(e) => setJoinLanguages(e.target.value)} />
-                  </label>
-                </>
-              ) : null}
-              <label className="field field-full">
-                <span className="field-label">{de ? "Kommentar" : "Comment"}</span>
-                <textarea rows={3} value={comment} onChange={(e) => setComment(e.target.value)} />
-              </label>
-            </div>
-            <div className="letter-signoff">
-              <span className="letter-signoff-text">
-                {isJoin
-                  ? <>{de ? "Bis Dienstag," : "See you Tuesday,"}<b>{de ? "Ich helfe gern" : "Happy to help"}</b></>
-                  : <>{de ? "Ich freue mich darauf," : "Looking forward to it,"}<b>{de ? "Bis dann" : "See you there"}</b></>}
-              </span>
-              <button type="submit" className="btn btn-primary" disabled={pending}>
-                {pending
-                  ? (de ? "Wird gesendet…" : "Sending…")
-                  : isJoin ? (de ? "Ich bin dabei" : "Count me in") : (de ? "Versiegeln und senden" : "Seal and send")}
-              </button>
-            </div>
-          </>
-        )}
-      </form>
-
+        {selected && <EventRegistrationForm key={selected.slug} event={selected} letter />}
+      </section>
       <aside className="register-aside">
-        <div className="card">
-          <h3>{de ? "Muss ich mich anmelden?" : "Do I need to register?"}</h3>
-          {de ? (
-            <>
-              <p><strong>Ohne Anmeldung:</strong> Café Lingua, Karaoke-Abend und Spieleabende. Einfach vorbeikommen.</p>
-              <p><strong>Mit Anmeldung:</strong> Events mit Essen oder begrenzten Plätzen, etwa Länderabende, Frühstücke und Ausflüge.</p>
-            </>
-          ) : (
-            <>
-              <p><strong>No registration:</strong> Café Lingua, Karaoke Night, and Board Games. Just show up.</p>
-              <p><strong>Registration needed:</strong> events with food or limited places, like country evenings, breakfasts, and trips.</p>
-            </>
-          )}
-        </div>
+        {selected && <Link className="btn btn-outline" to={`/events/${selected.slug}`}>{de ? "Eventdetails" : "Event details"}</Link>}
         <div className="card">
           <h3>{de ? "Nach der Anmeldung" : "After you register"}</h3>
-          <p>
-            {de
-              ? "Du bekommst eine Anmelde-ID, mit der du deinen Status verfolgen kannst. Bei Ausflügen mit Kaution ist dein Platz bestätigt, sobald die Zahlung eingegangen ist."
-              : "You get an application ID to track your status. For trips with a deposit, your place is confirmed once the payment is in."}
-          </p>
+          <p>{de ? "Bewahre den privaten Link mit deiner Anmelde-ID auf, um deinen Status zu prüfen." : "Keep the private link with your application ID to check your status."}</p>
         </div>
       </aside>
     </div>
@@ -614,15 +393,15 @@ export function EventsPage() {
   const location = useLocation();
   const navigate = useNavigate();
   const [tab, setTab] = useState<EventsTab>(() => tabFromHash(location.hash));
-  const [preset, setPreset] = useState<string | null>(null);
+  const preset = new URLSearchParams(location.search).get("event");
   const [stackFmt, setStackFmt] = useState<Format | null>(null);
   const posts = useAsync(() => data.getPublicPosts(), [data]);
 
   useEffect(() => {
     setTab(tabFromHash(location.hash));
-    if (location.hash === "#register-tandem") setPreset("language-tandem");
-    if (location.hash === "#register-join") setPreset("join-team");
-  }, [location.hash]);
+    if (location.hash === "#register-tandem") navigate("/tandem", { replace: true });
+    if (location.hash === "#register-join") navigate("/join", { replace: true });
+  }, [location.hash, navigate]);
 
   const selectTab = (next: EventsTab) => {
     setTab(next);
@@ -637,14 +416,13 @@ export function EventsPage() {
       .filter((event) => event.eventKind === fmt.kind)
       .slice(0, 4)
       .map((event) => pastRowFrom(event, locale));
-    return real.length ? real : staticPast(fmt.key, locale);
+    return real.length || !data.isDemo ? real : staticPast(fmt.key, locale);
   };
 
   const openRegisterFor = (fmt: Format) => {
     const next = nextEventFor(fmt, events);
     setStackFmt(null);
-    setPreset(next ? next.slug : null);
-    selectTab("register");
+    if (next) navigate(registrationLink(next));
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
@@ -678,8 +456,8 @@ export function EventsPage() {
         <section aria-label={de ? "Events entdecken" : "Discover events"}>
           <p className="events-note">
             {de
-              ? "Das meiste, was wir machen, ist kostenlos, und du kannst einfach vorbeikommen. Nur Events mit Essen oder begrenzten Plätzen brauchen eine Anmeldung, und auf jedem Plakat steht, was gilt."
-              : "Most of what we do is free and you can simply walk in. Only events with food or a limited number of places need registration, and every poster says which it is."}
+              ? "Das meiste, was wir machen, ist kostenlos, und du kannst einfach vorbeikommen. Ob du dich anmelden musst, steht beim jeweiligen Termin."
+              : "Most of what we do is free and you can simply walk in. Check the individual date for booking requirements."}
           </p>
 
           <div className="board">
@@ -728,8 +506,8 @@ export function EventsPage() {
             <h2>{de ? "Lust mitzumachen?" : "Ready to join one?"}</h2>
             <p>
               {de
-                ? "Alles ist kostenlos oder fast, und du kannst einfach vorbeikommen. Für Events mit begrenzten Plätzen nutze den "
-                : "Everything is free or close to it, and you can just show up. For events with limited places, use the "}
+                ? "Für Events mit begrenzten Plätzen nutze den "
+                : "For events with limited places, use the "}
               <button type="button" className="btn-link-tab" onClick={() => { selectTab("register"); window.scrollTo({ top: 0, behavior: "smooth" }); }}>
                 {de ? "Anmelde-Tab" : "registration tab"}
               </button>.
@@ -744,7 +522,7 @@ export function EventsPage() {
         <FoodFromEvents />
       ) : (
         <section aria-label={de ? "Für Events anmelden" : "Register for events"}>
-          <RegisterLetter events={events} preset={preset} locale={locale} />
+          {posts.loading ? <Loading /> : posts.error ? <ErrorState error={posts.error} onRetry={posts.reload} /> : <RegisterLetter events={events} preset={preset} locale={locale} />}
         </section>
       )}
 
