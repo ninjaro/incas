@@ -178,7 +178,7 @@ const regionNames = new Intl.DisplayNames("de", { type: "region" });
 export function localizeDemoEvent(event: PublicPost, locale: string): PublicPost {
   const copy = locale === "de" && event.eventKind && demoCopyDe[event.eventKind];
   if (!copy || !event.eventKind) return event;
-  const name = getEventKind(event.eventKind)?.label.de ?? event.title.full;
+  const name = event.eventKind === "karaoke" ? "Karaoke-Abend" : getEventKind(event.eventKind)?.label.de ?? event.title.full;
   const destination = topicsDe[event.destination] ?? event.destination;
   const focus = destination || topicsDe[event.title.focus] ||
     (event.countryCode && regionNames.of(event.countryCode)) || event.title.focus;

@@ -64,6 +64,15 @@ def test_primary_frontend_uses_stable_urls_and_legacy_redirects(tmp_path):
     assert events_page.status_code == 200
     assert '<link rel="canonical" href="http://localhost/events"' in events_page.get_data(as_text=True)
 
+    meetings = client.get("/about/team-meetings/?source=join")
+    assert meetings.status_code == 200
+    assert 'href="http://localhost/about/team-meetings"' in meetings.get_data(as_text=True)
+    missing = client.get("/about/unknown", headers={"Accept": "text/html"})
+    assert missing.status_code == 404 and b'id="root"' in missing.data
+    for private in ["/api/unknown", "/static/unknown"]:
+        response = client.get(private, headers={"Accept": "text/html"})
+        assert response.status_code == 404 and b'id="root"' not in response.data
+
     legacy = client.get("/contact-form?month=2026-07")
     assert legacy.status_code == 308
     assert legacy.headers["Location"].endswith("/contact?form=general&month=2026-07")

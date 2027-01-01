@@ -27,10 +27,10 @@ function fromRecord(recordId: string, dishName: string): BookRecipe {
   const dish = record.dishes.find((entry) => entry.name === dishName)!;
   return {
     dish: dish.name,
-    note: dish.note,
+    note: dish.note.en,
     recipe: dish.recipe,
     recordId,
-    eventLabel: record.title,
+    eventLabel: record.title.en,
   };
 }
 

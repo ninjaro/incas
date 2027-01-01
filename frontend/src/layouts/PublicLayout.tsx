@@ -6,7 +6,7 @@ import { Atlas } from "../appearance/Atlas";
 import { ColorSchemeToggle } from "../appearance/ColorScheme";
 import { useSession } from "../auth/SessionContext";
 import { useData } from "../data/DataProviderContext";
-import { localizedAboutItems } from "../domain/publicSections";
+import { localizedAboutItems, sectionPath } from "../domain/publicSections";
 import { useLocale, useT } from "../i18n/LocaleContext";
 import { assetUrl } from "../utils/assets";
 
@@ -45,15 +45,17 @@ function NavItem({
   const hoverOpenedAtRef = useRef(0);
   const menuId = `site-nav-submenu-${useId().replaceAll(":", "")}`;
   const location = useLocation();
-  const currentChild = location.pathname === "/events"
+  const path = sectionPath(location.pathname);
+  const currentChild = path === "/events"
     ? "/events" + (location.hash === "#register" ? "#register" : "#discover")
-    : location.pathname;
+    : path;
   const configuredChildren = item.section === "about"
     ? localizedAboutItems(locale).filter(child => child.path !== item.to).map((child) => ({ label: child.title, to: child.path }))
     : item.children ?? [];
-  const isSectionActive = Boolean(
-    item.to && (location.pathname === item.to || location.pathname.startsWith(`${item.to}/`)),
-  );
+  const isSectionActive = item.section === "about"
+    ? path === "/about" || path.startsWith("/about/")
+    : item.to === "/events" && (path === "/events" || path.startsWith("/events/") ||
+      path.startsWith("/offers/") || path === "/karaoke");
 
   useEffect(() => () => {
     if (hoverTimerRef.current !== null) window.clearTimeout(hoverTimerRef.current);
@@ -179,12 +181,13 @@ export function PublicLayout() {
     if (!main) return;
     // The page heading can arrive after a data or locale request finishes.
     const updateTitle = () => {
-      const title = main.querySelector("h1")?.textContent?.trim().replace(/\s+/g, " ");
+      const heading = main.querySelector("h1");
+      const title = heading?.dataset.pageTitle ?? heading?.textContent?.trim().replace(/\s+/g, " ");
       document.title = title ? `INCAS · ${title}` : "INCAS Aachen";
     };
     updateTitle();
     const observer = new MutationObserver(updateTitle);
-    observer.observe(main, { childList: true, characterData: true, subtree: true });
+    observer.observe(main, { attributeFilter: ["data-page-title"], childList: true, characterData: true, subtree: true });
     return () => observer.disconnect();
   }, [location.pathname, locale]);
 
@@ -210,6 +213,7 @@ export function PublicLayout() {
       if (!anchor || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) {
         return;
       }
+      mainRef.current?.toggleAttribute("data-keyboard-navigation", event.detail === 0);
       savePosition();
       const href = anchor.getAttribute("href") ?? "";
       const isSamePageFragment = href.startsWith("#") && !href.startsWith("#/");

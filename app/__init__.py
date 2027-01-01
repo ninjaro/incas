@@ -100,6 +100,7 @@ def legacy_react_target(path):
 
 
 def is_canonical_react_path(path):
+    path = path.rstrip("/") or "/"
     exact = {
         "/", "/calendar", "/tandem", "/join", "/events", "/karaoke", "/wiki", "/about", "/about/team",
         "/about/working-groups", "/about/team-meetings", "/offers",
@@ -397,6 +398,16 @@ def create_app(config_overrides=None):
             target = f"{target}{separator}{query}"
         return redirect(target, code=308)
 
+    @app.errorhandler(404)
+    def missing_public_page(error):
+        # Let the public router render its recovery links on a direct browser
+        # visit too. Keep HTTP 404 and leave APIs, files and private URLs alone.
+        if (app.config["REACT_PRIMARY_FRONTEND"] and request.method == "GET"
+                and request.url_rule is None and "text/html" in request.accept_mimetypes
+                and request.path.split("/", 2)[1] not in {"api", "static", "admin", "registrations", "app"}):
+            return app.extensions["incas_spa_response"](), 404
+        return error
+
     return app
 
 
@@ -412,7 +423,7 @@ def register_spa_routes(app):
         if not index_path.exists():
             return Response("The frontend bundle has not been built yet. Run: npm run build", status=503)
 
-        path = request.path
+        path = request.path.rstrip("/") or "/"
         title = "INCAS | Intercultural Centre of Aachen Students"
         description = "Events, offers, and intercultural community for students in Aachen."
         image_url = f"{request.url_root.rstrip('/')}/static/img/incas-og.svg"

@@ -13,7 +13,8 @@ import {
   PinnedBadge,
 } from "../components/events";
 import { AuthoredContent } from "../components/AuthoredContent";
-import { ErrorState, Loading } from "../components/ui";
+import { isNotFoundError, NotFound, PageLoadError } from "../components/PublicPageState";
+import { Loading } from "../components/ui";
 import { localizeDemoEvent } from "../data/fixtures";
 import { useData } from "../data/DataProviderContext";
 import { KaraokeEventFeature } from "../features/karaoke/KaraokePublicPage";
@@ -27,10 +28,18 @@ import { toDateTimeLocal } from "../utils/datetime";
 import { assetUrl } from "../utils/assets";
 
 export function EventDescription({ bodyHtml, summary }: { bodyHtml: string; summary: string }) {
-  if (bodyHtml) {
-    return <AuthoredContent className="card site-content" html={bodyHtml} />;
-  }
-  return <div className="card site-content"><p>{summary}</p></div>;
+  if (!bodyHtml.trim()) return null;
+  const template = document.createElement("template");
+  template.innerHTML = bodyHtml;
+  const normalize = (text: string) => text.trim().replace(/\s+/g, " ");
+  // Match plain text with optional inline formatting; preserve links, media and structured blocks.
+  const body = template.content;
+  const first = Array.from(body.childNodes).find(node => node.nodeType === Node.ELEMENT_NODE || node.textContent?.trim());
+  const plain = first?.nodeType === Node.TEXT_NODE || (first instanceof Element && first.matches("p, div, span")
+    && !first.querySelector(":not(b, strong, i, em, span, br)"));
+  if (plain && first && normalize(first.textContent ?? "") === normalize(summary)) first.remove();
+  if (!body.textContent?.trim() && !body.querySelector(":not(p, div, span, br)")) return null;
+  return <AuthoredContent className="card site-content" html={template.innerHTML} />;
 }
 
 export function EventDetailPage() {
@@ -50,7 +59,8 @@ export function EventDetailPage() {
 
   const now = useEventClock(post.data ? [post.data] : []);
   if (post.loading) return <Loading />;
-  if (post.error || !post.data) return <ErrorState error={post.error} onRetry={post.reload} />;
+  if (isNotFoundError(post.error)) return <NotFound event />;
+  if (post.error || !post.data) return <PageLoadError retry={post.reload} />;
   const event = data.isDemo ? localizeDemoEvent(post.data, locale) : post.data;
   const current = event.isLive && (!event.endsAt || now < Date.parse(event.endsAt));
   const month = toDateTimeLocal(event.startsAt).slice(0, 7);

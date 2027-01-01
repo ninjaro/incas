@@ -15,7 +15,7 @@ export function AboutPage() {
     <>
       <header className="events-hero">
         <Coordinates />
-        <h1>
+        <h1 data-page-title={de ? "Über uns" : "About us"}>
           {de ? "Was ist " : "What is "}
           {logo ? <img src={logo} alt="INCAS" style={{ height: "1em", width: "auto", transform: "translateY(0.12em)" }} /> : <em>INCAS</em>}?
         </h1>

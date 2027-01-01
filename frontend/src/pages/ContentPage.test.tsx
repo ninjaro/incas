@@ -3,12 +3,12 @@ import "@testing-library/jest-dom/vitest";
 import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { DataProviderProvider } from "../data/DataProviderContext";
 import { DemoDataProvider } from "../data/DemoDataProvider";
 import { LocaleProvider } from "../i18n/LocaleContext";
-import { ContentPage } from "./ContentPage";
+import { ContentPage, FormatArticle } from "./ContentPage";
 
 // This suite doesn't run with vitest's `globals: true`, so
 // @testing-library/react's automatic afterEach(cleanup) never registers.
@@ -73,7 +73,7 @@ describe("ContentPage", () => {
 
   it("shows a generic error state (not the not-found copy) for non-404 failures", async () => {
     const provider = new DemoDataProvider();
-    provider.getContent = () => Promise.reject(new Error("network down"));
+    vi.spyOn(provider, "getContent").mockRejectedValueOnce(new Error("network down"));
 
     render(
       <DataProviderProvider provider={provider}>
@@ -86,7 +86,9 @@ describe("ContentPage", () => {
     );
 
     await waitFor(() => expect(screen.getByText("Something went wrong")).toBeInTheDocument());
-    expect(screen.queryByText(/page you are looking for does not exist/i)).not.toBeInTheDocument();
+    expect(document.querySelector(".public-not-found, .section-pager")).toBeNull();
+    await userEvent.click(screen.getByRole("button", { name: "Try again" }));
+    expect(await screen.findByRole("heading", { name: "About us" })).toBeVisible();
   });
 
   it("keeps an in-body legacy /events link inside the SPA instead of a full page load", async () => {
@@ -140,11 +142,40 @@ describe("ContentPage", () => {
     expect(await screen.findByText("General contact route reached")).toBeInTheDocument();
   });
 
-  it("links both Tandem references to the selected form instead of embedding another one", async () => {
+  it("links once to the selected Tandem form and offers a group alternative", async () => {
     renderPage("language-tandem");
-    const links = await screen.findAllByRole("link", { name: /Sprachtandem form/i });
-    expect(links).toHaveLength(2);
-    for (const link of links) expect(link).toHaveAttribute("href", "/tandem");
+    expect(await screen.findByRole("link", { name: "Apply for a tandem" })).toHaveAttribute("href", "/tandem");
+    expect(document.querySelectorAll('a[href="/tandem"]')).toHaveLength(1);
+    expect(screen.getByRole("link", { name: "Café Lingua" })).toHaveAttribute("href", "/offers/cafe-lingua");
     expect(document.querySelector(".tandem-form")).toBeNull();
   });
+});
+
+it.each(["available", "waiting_list", "closed", "absent"] as const)("uses the date's breakfast terms: %s", async state => {
+  const provider = new DemoDataProvider();
+  const posts = await provider.getPublicPosts();
+  const breakfast = posts.events.find(event => event.eventKind === "breakfast")!;
+  const registration = breakfast.registration!;
+  registration.priceCents = 375;
+  if (state !== "absent") registration.availability = state;
+  vi.spyOn(provider, "getPublicPosts").mockResolvedValue({ ...posts, events: state === "absent" ? [] : [breakfast] });
+  render(
+    <DataProviderProvider provider={provider}>
+      <LocaleProvider>
+        <MemoryRouter initialEntries={["/offers/international-breakfast"]}>
+          <FormatArticle title="International Breakfast" kind="breakfast" />
+        </MemoryRouter>
+      </LocaleProvider>
+    </DataProviderProvider>,
+  );
+  expect(await screen.findByText(state === "absent" ? /No date announced/ : /3\.75/)).toBeVisible();
+  expect(document.querySelector(".public-not-found")).toBeNull();
+  const action = document.querySelector(".format-date .btn");
+  if (state === "available" || state === "waiting_list") {
+    expect(action).toHaveTextContent(state === "available" ? "Register for breakfast" : "Join the waiting list");
+    expect(action).toHaveAttribute("href", "/events?event=" + breakfast.slug + "#register");
+  } else {
+    expect(action).toBeNull();
+    if (state === "closed") expect(screen.getByText("Registration closed")).toBeVisible();
+  }
 });
