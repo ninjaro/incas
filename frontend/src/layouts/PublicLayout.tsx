@@ -2,6 +2,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import { NavLink, Outlet, useLocation, useNavigationType } from "react-router-dom";
 
 import type { Locale, SiteNavItem } from "../api/types";
+import { Atlas } from "../appearance/Atlas";
 import { ColorSchemeToggle } from "../appearance/ColorScheme";
 import { useSession } from "../auth/SessionContext";
 import { useData } from "../data/DataProviderContext";
@@ -303,6 +304,7 @@ export function PublicLayout() {
 
   return (
     <div className="shell theme-parchment">
+      <Atlas pathname={location.pathname} />
       <a
         className="skip-link"
         href="#main-content"
