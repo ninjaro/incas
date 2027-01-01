@@ -1,5 +1,5 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
-import { NavLink, Outlet, useLocation, useNavigationType } from "react-router-dom";
+import { Link, NavLink, Outlet, useLocation, useNavigationType } from "react-router-dom";
 
 import type { Locale, SiteNavItem } from "../api/types";
 import { Atlas } from "../appearance/Atlas";
@@ -45,6 +45,9 @@ function NavItem({
   const hoverOpenedAtRef = useRef(0);
   const menuId = `site-nav-submenu-${useId().replaceAll(":", "")}`;
   const location = useLocation();
+  const currentChild = location.pathname === "/events"
+    ? "/events" + (location.hash === "#register" ? "#register" : "#discover")
+    : location.pathname;
   const configuredChildren = item.section === "about"
     ? localizedAboutItems(locale).filter(child => child.path !== item.to).map((child) => ({ label: child.title, to: child.path }))
     : item.children ?? [];
@@ -81,9 +84,9 @@ function NavItem({
         }}
       >
         <div className="site-nav-group-primary">
-          <NavLink className="site-nav-group-link" to={item.to} end onClick={onClose}>
+          <Link className="site-nav-group-link" to={item.to} aria-current={item.to === currentChild ? "page" : undefined} onClick={onClose}>
             {item.label}
-          </NavLink>
+          </Link>
           <button
             ref={triggerRef}
             type="button"
@@ -129,9 +132,9 @@ function NavItem({
         </div>
         <div id={menuId} className="site-nav-group-menu" hidden={!isOpen}>
           {configuredChildren.map((child) => (
-            <NavLink key={child.to} to={child.to ?? "#"} end onClick={onClose}>
+            <Link key={child.to} to={child.to ?? "#"} aria-current={currentChild === child.to ? "page" : undefined} onClick={onClose}>
               {child.label}
-            </NavLink>
+            </Link>
           ))}
         </div>
       </div>
@@ -271,7 +274,10 @@ export function PublicLayout() {
       linkNavigationPendingRef.current = false;
     };
     const restorePosition = () => {
-      if (attempts === 0) mainRef.current?.focus({ preventScroll: true });
+      // Do not steal focus from a disclosure opened before the initial frame.
+      if (attempts === 0 && !navRef.current?.querySelector('[aria-expanded="true"]')) {
+        mainRef.current?.focus({ preventScroll: true });
+      }
 
       if (location.hash) {
         const target = document.getElementById(decodeURIComponent(location.hash.slice(1)));
@@ -317,7 +323,7 @@ export function PublicLayout() {
     setOpenGroup((prev) => (prev === label ? null : label));
 
   // Design-system navigation (INCAS Design System, Parchment Daylight):
-  // Home, Events (Discover/Register), Calendar, Offers, Team + Join us CTA.
+  // Home, Events (Discover/Register), Calendar, Team + Join us CTA.
   const de = locale === "de";
   const nav: SiteNavItem[] = [
     { label: de ? "Start" : "Home", to: "/" },
@@ -330,7 +336,6 @@ export function PublicLayout() {
       ],
     },
     { label: de ? "Kalender" : "Calendar", to: "/calendar" },
-    { label: de ? "Angebote" : "Offers", to: "/offers", children: site?.offers.pages.map(page => ({ label: page.title, to: page.to })) },
     { label: "Team", to: "/about/team", section: "about" },
   ] as SiteNavItem[];
   const footer = site?.footer;

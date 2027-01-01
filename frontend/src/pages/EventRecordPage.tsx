@@ -7,9 +7,8 @@ import type { Locale } from "../api/types";
 import { useLocale } from "../i18n/LocaleContext";
 import { archiveFormats } from "./eventFormats";
 import { EDITION_RECORDS } from "./eventRecords";
-import { downloadRecipeCard } from "../utils/recipeCards";
 import { assetUrl } from "../utils/assets";
-import type { RecordDish, RecordDoc, Slide } from "./eventRecords";
+import type { RecordDoc, Slide } from "./eventRecords";
 
 const DOC_ICON: Record<string, string> = {
   Slides: "bi-easel2",
@@ -114,56 +113,6 @@ function SlideViewer({ title, slides, locale, onClose }: { title: string; slides
   );
 }
 
-function DishCard({ dish, recordTitle, locale }: { dish: RecordDish; recordTitle: string; locale: Locale }) {
-  const [open, setOpen] = useState(false);
-  const de = locale === "de";
-  return (
-    <article className={`rec-dish${open ? " is-open" : ""}`}>
-      <div className="rec-dish-head">
-        <div>
-          <h3>{dish.name}</h3>
-          <p>{dish.note}</p>
-        </div>
-        {dish.recipe ? (
-          <button type="button" className="btn btn-outline btn-sm" aria-expanded={open} onClick={() => setOpen((value) => !value)}>
-            {open ? (de ? "Rezept zuklappen" : "Fold the recipe away") : (de ? "Rezept öffnen" : "Open the recipe")}
-          </button>
-        ) : (
-          <span className="rec-dish-none">{de ? "Kein Rezept aufbewahrt" : "No recipe kept"}</span>
-        )}
-      </div>
-      {open && dish.recipe ? (
-        <div className="rec-recipe">
-          <div className="rec-recipe-top">
-            <span className="rec-recipe-kicker">{de ? "Rezeptkarte" : "Recipe card"} · {dish.recipe.serves}</span>
-            <button
-              type="button"
-              className="btn btn-outline btn-sm"
-              onClick={() => downloadRecipeCard(dish.name, recordTitle, dish.recipe!, locale)}
-            >
-              <i className="bi bi-download" aria-hidden="true" /> {de ? "Karte speichern" : "Save the card"}
-            </button>
-          </div>
-          <div className="rec-recipe-cols">
-            <div>
-              <h4>{de ? "Zutaten" : "Ingredients"}</h4>
-              <ul>
-                {dish.recipe.ingredients.map((item) => <li key={item}>{item}</li>)}
-              </ul>
-            </div>
-            <div>
-              <h4>{de ? "So ging es" : "How it went"}</h4>
-              <ol>
-                {dish.recipe.steps.map((step) => <li key={step}>{step}</li>)}
-              </ol>
-            </div>
-          </div>
-        </div>
-      ) : null}
-    </article>
-  );
-}
-
 export function EventRecordPage() {
   const { isDemo } = useData();
   const { record: recordId } = useParams();
@@ -226,10 +175,10 @@ export function EventRecordPage() {
       ) : null}
 
       {record.dishes.length ? (
-        <section className="rec-section" aria-label={de ? "Essen und Rezepte" : "The food and recipes"}>
-          <h2 className="rec-heading"><span className="rec-no">N° 03</span> {de ? "Das Essen, als Rezepte aufbewahrt" : "The food, kept as recipes"}</h2>
+        <section className="rec-section" aria-label={de ? "Gerichte" : "The food"}>
+          <h2 className="rec-heading"><span className="rec-no">N° 03</span> {de ? "Die Gerichte" : "The food"}</h2>
           <div className="rec-dishes">
-            {record.dishes.map((dish) => <DishCard dish={dish} recordTitle={record.title} locale={locale} key={dish.name} />)}
+            {record.dishes.map((dish) => <article className="rec-dish" key={dish.name}><h3>{dish.name}</h3><p>{dish.note}</p></article>)}
           </div>
         </section>
       ) : null}

@@ -172,7 +172,7 @@ export const EDITION_RECORDS: Record<string, EditionRecord> = {
       { time: "9:00 AM", what: "Kitchen crew starts: ful on the stove, ta'ameya mix resting" },
       { time: "10:00 AM", what: "Doors open, mint tea and karkadeh poured" },
       { time: "10:45 AM", what: "Photo tour: Cairo, Alexandria, and the White Desert" },
-      { time: "12:00 PM", what: "Recipe cards handed out, kitchen opens for questions" },
+      { time: "12:00 PM", what: "The kitchen opens for questions" },
     ],
     dishes: [
       {
@@ -239,7 +239,7 @@ export const EDITION_RECORDS: Record<string, EditionRecord> = {
             lines: [
               "Ful medames, ta'ameya, baladi bread",
               "White cheese, tomatoes, mint tea, karkadeh",
-              "Recipes on the record page, take them home",
+              "More food and photos on the record page",
             ],
             image: "/static/img/site/cafe-lingua.jpg",
           },

@@ -454,13 +454,10 @@
 
 /* ---------- team notes, working-group files ---------- */
 
-[data-theme="dark"] .team-note,
-[data-theme="dark"] .team-note-float,
 [data-theme="dark"] .wg-file {
   background: var(--dk-paper);
 }
 
-[data-theme="dark"] .team-notes > :nth-child(even),
 [data-theme="dark"] .wg-files .wg-file:nth-of-type(3n+2),
 [data-theme="dark"] .wg-files .wg-file:nth-of-type(5n+3) {
   background: var(--dk-paper-hi);

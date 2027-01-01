@@ -14,7 +14,7 @@ function icsUtc(date: Date): string {
 }
 
 function eventLocation(event: PublicPost) {
-  if (event.eventKind === "trip" && event.meetingPoint.trim()) return event.meetingPoint.trim();
+  if (event.meetingPoint?.trim()) return event.meetingPoint.trim();
   const parts = [event.venue, event.address, event.city].flatMap(value => value.split(","));
   const seen = new Set<string>();
   return parts.map(part => part.trim()).filter(part => {

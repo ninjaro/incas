@@ -123,7 +123,8 @@ describe("PublicLayout Events navigation", () => {
   it.each([
     ["/", "Home"],
     ["/calendar", "Calendar"],
-    ["/karaoke", "Karaoke"],
+    ["/events", "Discover events"],
+    ["/events?event=test#register", "Register for events"],
     ["/about/team", "Team"],
   ])("marks exactly one current destination on %s", async (path, currentName) => {
     const user = userEvent.setup();

@@ -1,3 +1,4 @@
+import { Coordinates } from "../components/SectionLinks";
 import { berlinDay } from "../utils/datetime";
 import { useEffect, useRef, useState } from "react";
 import type { CSSProperties } from "react";
@@ -6,7 +7,7 @@ import { useSearchParams } from "react-router-dom";
 import type { PublicPost } from "../api/types";
 import { EventCard, EventDate, EventLink, EventMarker, EventPaymentNotice, EventTitle } from "../components/events";
 import { EmptyState, ErrorState, Loading } from "../components/ui";
-import { downloadEventIcs } from "../utils/ics";
+import { sortEvents } from "./eventFormats";
 import { localizeDemoEvent } from "../data/fixtures";
 import { useData } from "../data/DataProviderContext";
 import { getEventKind } from "../domain/eventKinds";
@@ -29,11 +30,13 @@ export function buildCells(year: number, month: number, events: PublicPost[]): D
   const leading = (first.getDay() + 6) % 7;
   const start = new Date(year, month - 1, 1 - leading);
   const days = new Map<string, PublicPost[]>();
-  for (const event of events) {
+  for (const event of sortEvents(events)) {
     const key = eventDateKey(event);
     days.set(key, [...(days.get(key) ?? []), event]);
   }
-  return Array.from({ length: 42 }, (_, index) => {
+  const daysInMonth = new Date(year, month, 0).getDate();
+  const weeks = Math.ceil((leading + daysInMonth) / 7);
+  return Array.from({ length: weeks * 7 }, (_, index) => {
     const date = new Date(start);
     date.setDate(start.getDate() + index);
     const key = dateKey(date);
@@ -102,6 +105,26 @@ function eventHidden(event: PublicPost, active: string[]): boolean {
   return !type || !active.includes(type);
 }
 
+function CalendarEntry({ event, locale }: { event: PublicPost; locale: string }) {
+  const de = locale === "de";
+  const { eventKind, title } = event;
+  const topic = eventKind === "trip" ? event.destination?.split(",")[0] : title.focus;
+  const type = eventKind === "trip" ? (de ? "Tagesausflug" : "Day trip")
+    : eventKind === "breakfast" ? (de ? "Frühstück" : "Breakfast")
+    : eventKind === "country_evening" ? (de ? "Länderabend" : "Country Evening") : "";
+  const time = event.startsAt && new Intl.DateTimeFormat(locale, {
+    timeZone: "Europe/Berlin", hour: "2-digit", minute: "2-digit",
+  }).format(new Date(event.startsAt));
+  return (
+    <EventLink to={`/events/${event.slug}`} className="cal-chip" data-type={filterTypeOf(event)}
+      aria-label={[title.full, time].filter(Boolean).join(" · ")}>
+      {event.startsAt && <time dateTime={event.startsAt}>{time}</time>}
+      <strong>{topic && type ? topic : title.full}</strong>
+      {topic && type && <small>{type}</small>}
+    </EventLink>
+  );
+}
+
 function MonthGrid({ year, month, events, locale, minimal = false }: { year: number; month: number; events: PublicPost[]; locale: string; minimal?: boolean }) {
   const [selected, setSelected] = useState<DayCell | null>(null);
   const cells = buildCells(year, month, events);
@@ -113,7 +136,7 @@ function MonthGrid({ year, month, events, locale, minimal = false }: { year: num
         <div className="cal-grid-row" role="row">
           {weekdays.map((weekday) => <div key={weekday} className="cal-grid-head" role="columnheader">{weekday}</div>)}
         </div>
-        {Array.from({ length: 6 }, (_, week) => <div className="cal-grid-row" role="row" key={week}>{cells.slice(week * 7, week * 7 + 7).map((cell) => {
+        {Array.from({ length: cells.length / 7 }, (_, week) => <div className="cal-grid-row" role="row" key={week}>{cells.slice(week * 7, week * 7 + 7).map((cell) => {
           const hasEvents = cell.events.length > 0;
           const isToday = dateKey(cell.date) === today;
           const weekend = cell.date.getDay() === 0 || cell.date.getDay() === 6;
@@ -130,19 +153,7 @@ function MonthGrid({ year, month, events, locale, minimal = false }: { year: num
           return (
             <div key={dateKey(cell.date)} className={classes} role="gridcell">
               {cell.date.getDate()}
-              {cell.events.slice(0, 2).map((event) => {
-                return (
-                  <span key={event.slug}>
-                    <EventLink to={`/events/${event.slug}`} className="cal-chip" data-type={filterTypeOf(event) ?? undefined}>{event.title.full}</EventLink>
-                    {event.startsAt ? (
-                      <button type="button" className="cal-save" title={locale === "de" ? "Im Kalender speichern" : "Save to calendar"} onClick={() => downloadEventIcs(event)}>
-                        <i className="bi bi-calendar-plus" aria-hidden="true" /> {locale === "de" ? "Speichern" : "Save"}
-                      </button>
-                    ) : null}
-                  </span>
-                );
-              })}
-              {cell.events.length > 2 ? <button type="button" className="cal-more" onClick={() => setSelected(cell)}>+{cell.events.length - 2}</button> : null}
+              {cell.events.map(event => <CalendarEntry key={event.slug} event={event} locale={locale} />)}
             </div>
           );
         })}</div>)}
@@ -222,6 +233,13 @@ export function CalendarPage() {
   const toggleFilter = (key: string) => {
     setActiveFilters(activeFilters.includes(key) ? activeFilters.filter(k => k !== key) : [...activeFilters, key]);
   };
+  const [compact, setCompact] = useState(() => window.matchMedia("(max-width: 60em)").matches);
+  useEffect(() => {
+    const media = window.matchMedia("(max-width: 60em)");
+    const resize = () => setCompact(media.matches);
+    media.addEventListener("change", resize);
+    return () => media.removeEventListener("change", resize);
+  }, []);
   const [phone, setPhone] = useState(() => window.matchMedia("(max-width: 560px)").matches);
   const [dropOpen, setDropOpen] = useState(false);
   const filtersRef = useRef<HTMLDivElement>(null);
@@ -251,12 +269,12 @@ export function CalendarPage() {
     : activeFilters.length === 1
       ? (filters.find((f) => f.key === activeFilters[0])?.[de ? "labelDe" : "label"] ?? "")
       : de ? `${activeFilters.length} Typen` : `${activeFilters.length} types`;
-  const visibleEvents = events.filter((event) => !eventHidden(event, activeFilters));
+  const visibleEvents = sortEvents(events.filter(event => !eventHidden(event, activeFilters)));
 
   return (
     <>
       <header className="page-hero">
-        <p className="hero-coords">{de ? "Was läuft" : "What's on"} · 50°46′ N · 6°05′ E</p>
+        <Coordinates />
         <h1>{de ? "Kalender" : "Calendar"}</h1>
       </header>
       {isPreview ? <p className="notice notice-info">{de ? "Theme-Vorschau" : "Theme preview"}: <strong>{theme}</strong>.</p> : null}
@@ -313,7 +331,7 @@ export function CalendarPage() {
           ? de ? `${events.length} Events in diesem Monat` : `${events.length} events this month`
           : de ? `${visibleEvents.length} von ${events.length} Events angezeigt` : `${visibleEvents.length} of ${events.length} events shown`}
       </p>
-      {calendar.loading ? <Loading /> : calendar.error ? <ErrorState error={calendar.error} onRetry={calendar.reload} /> : theme === "agenda" ? <Agenda events={visibleEvents} locale={locale} /> : theme === "timeline" ? <Timeline events={visibleEvents} locale={locale} /> : theme === "board" ? <Board events={visibleEvents} locale={locale} /> : theme === "cards" ? <CardList events={visibleEvents} locale={locale} /> : theme === "table" ? <EventTable events={visibleEvents} locale={locale} /> : <MonthGrid year={cursor.year} month={cursor.month} events={visibleEvents} locale={locale} minimal={theme === "public-grid"} />}
+      {calendar.loading ? <Loading /> : calendar.error ? <ErrorState error={calendar.error} onRetry={calendar.reload} /> : theme === "agenda" || (theme === "month" && compact) ? <Agenda events={visibleEvents} locale={locale} /> : theme === "timeline" ? <Timeline events={visibleEvents} locale={locale} /> : theme === "board" ? <Board events={visibleEvents} locale={locale} /> : theme === "cards" ? <CardList events={visibleEvents} locale={locale} /> : theme === "table" ? <EventTable events={visibleEvents} locale={locale} /> : <MonthGrid year={cursor.year} month={cursor.month} events={visibleEvents} locale={locale} minimal={theme === "public-grid"} />}
     </>
   );
 }

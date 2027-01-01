@@ -1,5 +1,7 @@
+import { Coordinates } from "../components/SectionLinks";
+import { useEventClock } from "../hooks/useEventClock";
 import { berlinDay } from "../utils/datetime";
-import { upcomingEvents } from "./eventFormats";
+import { formatPath, happeningNow, upcomingEvents, whereLabel } from "./eventFormats";
 import { useEffect, useRef, useState } from "react";
 import type { CSSProperties, ReactNode } from "react";
 import { createPortal } from "react-dom";
@@ -41,7 +43,7 @@ function AboutAndOffers() {
   return (
     <section className="landing-about-offers">
       <div><p className="page-kicker">INCAS Aachen</p><h2>{de ? "International und lokal zusammen" : "International and local, together"}</h2><p>{de ? "INCAS ist eine studentische Initiative in Aachen. Ehrenamtliche Teams organisieren Begegnungen, Sprachaustausch und gemeinsame Ausflüge." : "INCAS is a student initiative in Aachen. Volunteer teams organize meetups, language exchange, cultural events and trips."}</p><Link to="/about" className="btn btn-outline">{de ? "Über INCAS" : "About INCAS"}</Link></div>
-      <div className="landing-offer-links">{site?.offers.pages.slice(0, 8).map((offer) => <Link key={offer.to} to={offer.to}><EventIcon icon={offer.icon} /><span><strong>{offer.title}</strong><small>{offer.description}</small></span></Link>)}</div>
+      <div className="landing-offer-links">{site?.offers.pages.map((offer) => <Link key={offer.to} to={offer.to}><EventIcon icon={offer.icon} /><span><strong>{offer.title}</strong><small>{offer.description}</small></span></Link>)}</div>
     </section>
   );
 }
@@ -165,7 +167,7 @@ const GLOBE_BADGES: Array<{ a: string; accent?: boolean; to: string; label: { en
   {
     a: "0deg",
     accent: true,
-    to: "/events/archive?e=country-evening",
+    to: formatPath("country-evening"),
     label: { en: "Country Evening", de: "Länderabend" },
     icon: (
       <svg viewBox="-26 -26 52 52" aria-hidden="true">
@@ -176,7 +178,7 @@ const GLOBE_BADGES: Array<{ a: string; accent?: boolean; to: string; label: { en
   },
   {
     a: "60deg",
-    to: "/events/archive?e=cafe-lingua",
+    to: formatPath("cafe-lingua"),
     label: { en: "Café Lingua", de: "Café Lingua" },
     icon: (
       <svg viewBox="-26 -26 52 52" aria-hidden="true">
@@ -187,7 +189,7 @@ const GLOBE_BADGES: Array<{ a: string; accent?: boolean; to: string; label: { en
   },
   {
     a: "120deg",
-    to: "/events/archive?e=board-games",
+    to: formatPath("board-games"),
     label: { en: "Board Games", de: "Brettspiele" },
     icon: (
       <svg viewBox="-26 -26 52 52" aria-hidden="true">
@@ -197,7 +199,7 @@ const GLOBE_BADGES: Array<{ a: string; accent?: boolean; to: string; label: { en
   },
   {
     a: "180deg",
-    to: "/events/archive?e=weekend-trip",
+    to: formatPath("weekend-trip"),
     label: { en: "International Weekend trips", de: "Internationale Wochenend-Ausflüge" },
     icon: (
       <svg viewBox="-26 -26 52 52" aria-hidden="true">
@@ -209,7 +211,7 @@ const GLOBE_BADGES: Array<{ a: string; accent?: boolean; to: string; label: { en
   },
   {
     a: "240deg",
-    to: "/events/archive?e=international-breakfast",
+    to: formatPath("international-breakfast"),
     label: { en: "International Breakfast", de: "Internationales Frühstück" },
     icon: (
       <svg viewBox="-26 -26 52 52" aria-hidden="true">
@@ -383,6 +385,7 @@ function EventsString({ events, locale }: { events: PublicPost[]; locale: string
           </svg>
           {lineup.map(({ event, date }, index) => {
             const isNext = index === 0;
+            const active = happeningNow(event);
             const tiltPreset = PHOTO_TILTS[index % PHOTO_TILTS.length];
             const photo = eventPhoto(event);
             return (
@@ -392,7 +395,7 @@ function EventsString({ events, locale }: { events: PublicPost[]; locale: string
                 role="listitem"
                 style={{ "--rot": tiltPreset.rot, "--drop": tiltPreset.drop } as CSSProperties}
               >
-                {isNext ? <span className="ev-ribbon">{de ? "Als Nächstes" : "Next up"}</span> : null}
+                {isNext || active ? <span className="ev-ribbon">{active ? (de ? "Läuft gerade" : "Happening now") : (de ? "Als Nächstes" : "Next up")}</span> : null}
                 <span className="ev-clip" aria-hidden="true" />
                 <Link className="ev-photo-link" to={`/events/${event.slug}`}>
                   {photo ? <img src={photo} alt="" loading="lazy" /> : null}
@@ -401,6 +404,7 @@ function EventsString({ events, locale }: { events: PublicPost[]; locale: string
                       {formatStationTime(date, locale)}
                     </time>
                     <strong className="ev-name">{event.title.full}</strong>
+                    {active && <small>{whereLabel(event)}</small>}
                   </span>
                 </Link>
                 <button
@@ -684,15 +688,15 @@ function TeamSpread({ locale }: { locale: string }) {
           <span className="team-tape br" aria-hidden="true" />
           <span className="team-scribble">{de ? "die INCAS Crew, Dienstagabend" : "the INCAS crew, Tuesday night"}</span>
         </div>
-        <div className="team-notes team-notes-right" style={{ position: "relative" }}>
-          <div className="team-note"><NoteArrow /></div>
-          <div className="team-note note-up"><NoteArrow /></div>
-          <span className="team-note-float" style={{ left: 105, top: 28 }}>
-            {de ? "Dienstags meist 19 Uhr, Humboldt-Haus (1. OG)" : "Tuesdays, usually 7 PM, Humboldt-Haus (first floor)"}
-          </span>
-          <span className="team-note-float" style={{ left: 81, top: 203 }}>
-            {de ? "Alle sind willkommen, keine Einladung nötig" : "Everyone is welcome, no invite needed"}
-          </span>
+        <div className="team-notes team-notes-right">
+          <div className="team-note">
+            <span>{de ? "Dienstags meist 19 Uhr, Humboldt-Haus (1. OG)" : "Tuesdays, usually 7 PM, Humboldt-Haus (first floor)"}</span>
+            <NoteArrow />
+          </div>
+          <div className="team-note note-up">
+            <NoteArrow />
+            <span>{de ? "Alle sind willkommen, keine Einladung nötig" : "Everyone is welcome, no invite needed"}</span>
+          </div>
         </div>
       </div>
       <LetterScene de={de} />
@@ -786,7 +790,7 @@ function PlayfulLanding({ data, locale }: { data: PublicPostsResponse; locale: s
       <header className="landing-hero">
         <HeroMap />
         <div className="landing-hero-text">
-          <p className="hero-coords">50°46′ N · 6°05′ E · Aachen</p>
+          <Coordinates />
           <h1>
             {de ? (
               <>Triff die Welt <em>in Aachen</em></>
@@ -819,7 +823,7 @@ function EditorialLanding({ data, locale }: { data: PublicPostsResponse; locale:
   const de = locale === "de";
   const lead = data.events[0];
   const leadImage = assetUrl(lead?.imageUrl);
-  return <><header className="editorial-lead"><p className="page-kicker">INCAS / Aachen</p><h1>{de ? "Begegnungen, die Aachen international machen." : "Encounters that make Aachen international."}</h1><p>{de ? "Das öffentliche Programm der studentischen INCAS Teams." : "The public programme organized by INCAS student teams."}</p></header>{lead ? <Link to={`/events/${lead.slug}`} className="editorial-feature"><div>{lead.startsAt ? <EventDate start={lead.startsAt} locale={locale} /> : null}<EventTitle title={lead.title} as="h2" /><p>{lead.summary}</p></div>{leadImage ? <img src={leadImage} alt="" /> : null}</Link> : null}<div className="editorial-stream">{data.events.slice(1, 8).map((event) => <Link key={event.slug} to={`/events/${event.slug}`}><EventMarker eventKind={event.eventKind} />{event.startsAt ? <EventDate start={event.startsAt} locale={locale} /> : null}<EventTitle title={event.title} /></Link>)}</div><News posts={data.posts} locale={locale} /><AboutAndOffers /></>;
+  return <><header className="editorial-lead"><p className="page-kicker">INCAS / Aachen</p><h1>{de ? "Begegnungen, die Aachen international machen." : "Encounters that make Aachen international."}</h1><p>{de ? "Das öffentliche Programm der studentischen INCAS Teams." : "The public programme organized by INCAS student teams."}</p></header>{lead ? <Link to={`/events/${lead.slug}`} className="editorial-feature"><div>{happeningNow(lead) && <strong>{de ? "Läuft gerade" : "Happening now"} · {whereLabel(lead)}</strong>}{lead.startsAt ? <EventDate start={lead.startsAt} locale={locale} /> : null}<EventTitle title={lead.title} as="h2" /><p>{lead.summary}</p></div>{leadImage ? <img src={leadImage} alt="" /> : null}</Link> : null}<div className="editorial-stream">{data.events.slice(1, 8).map((event) => <Link key={event.slug} to={`/events/${event.slug}`}><EventMarker eventKind={event.eventKind} />{event.startsAt ? <EventDate start={event.startsAt} locale={locale} /> : null}<EventTitle title={event.title} /></Link>)}</div><News posts={data.posts} locale={locale} /><AboutAndOffers /></>;
 }
 
 function EventFirstLanding({ data, locale }: { data: PublicPostsResponse; locale: string }) {
@@ -839,6 +843,7 @@ export function LandingPage() {
   const { locale } = useLocale();
   const { theme, isPreview, loading: themeLoading } = usePublicTheme("landing");
   const posts = useAsync(() => data.getPublicPosts(), [data]);
+  useEventClock(posts.data?.events);
   const [showArchive, setShowArchive] = useState(false);
   if (posts.loading || themeLoading) return <Loading />;
   if (posts.error || !posts.data) return <ErrorState error={posts.error} onRetry={posts.reload} />;

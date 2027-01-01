@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from "react";
-import { useSearchParams } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 
 import type { EventSuggestionSubmission } from "../api/types";
 import { Field, PageHeader } from "../components/ui";
@@ -16,6 +16,7 @@ export function SuggestEventPage() {
   return (
     <>
       <PageHeader kicker={de ? "Mitmachen" : "Get involved"} title={de ? "Event vorschlagen" : "Suggest an event"} sub={de ? "Stell eine Kultur oder ein Land für ein kommendes Event vor." : "Propose a country or culture for a future INCAS event."} />
+      <p><Link to="/contact?form=general">{de ? "Andere Idee? Schreib uns." : "Another idea? Contact us."}</Link></p>
       <SuggestEventForm initialKind={initialKind} />
     </>
   );

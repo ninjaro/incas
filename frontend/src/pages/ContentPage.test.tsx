@@ -140,16 +140,11 @@ describe("ContentPage", () => {
     expect(await screen.findByText("General contact route reached")).toBeInTheDocument();
   });
 
-  it("keeps authored fragment navigation inside the current HashRouter route", async () => {
-    const user = userEvent.setup();
-    const scrollIntoView = HTMLElement.prototype.scrollIntoView;
-    let scrolled = false;
-    HTMLElement.prototype.scrollIntoView = () => { scrolled = true; };
+  it("links both Tandem references to the selected form instead of embedding another one", async () => {
     renderPage("language-tandem");
-    const link = await screen.findByRole("link", { name: /Go to Sprachtandem form/i });
-    await waitFor(() => expect(document.getElementById("page-form")).toBeInTheDocument());
-    await user.click(link);
-    expect(scrolled).toBe(true);
-    HTMLElement.prototype.scrollIntoView = scrollIntoView;
+    const links = await screen.findAllByRole("link", { name: /Sprachtandem form/i });
+    expect(links).toHaveLength(2);
+    for (const link of links) expect(link).toHaveAttribute("href", "/tandem");
+    expect(document.querySelector(".tandem-form")).toBeNull();
   });
 });

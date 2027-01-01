@@ -1,6 +1,6 @@
 import { TutorPanel } from "../features/tutors/CafeTutors";
 import { Navigate, createBrowserRouter, createHashRouter } from "react-router-dom";
-import type { ReactNode } from "react";
+import { lazy, Suspense, type ReactNode } from "react";
 
 import type { Capability } from "../api/types";
 import { useSession } from "../auth/SessionContext";
@@ -18,14 +18,13 @@ import { TandemPanel } from "../features/admin/TandemPanel";
 import { ThemesPanel } from "../features/admin/ThemesPanel";
 import { capabilityLabel } from "../features/admin/labels";
 import { PublicLayout } from "../layouts/PublicLayout";
-import { AboutLayout, OffersLayout } from "../layouts/SectionLayouts";
+import { AboutLayout, OffersLayout, OffersRedirect } from "../layouts/SectionLayouts";
 import { CalendarPage } from "../pages/CalendarPage";
 import { AboutPage } from "../pages/AboutPage";
 import { ContactPage } from "../pages/ContactPage";
 import { ContentPage } from "../pages/ContentPage";
 import { EventDetailPage } from "../pages/EventDetailPage";
 import { LandingPage } from "../pages/LandingPage";
-import { OffersPage } from "../pages/OffersPage";
 import { RegistrationStatusPage } from "../pages/RegistrationStatusPage";
 import { SuggestEventPage } from "../pages/SuggestEventPage";
 import { EventsPage } from "../pages/EventsPage";
@@ -38,6 +37,8 @@ import { JoinPage } from "../pages/JoinPage";
 import { TandemFormPage } from "../pages/TandemFormPage";
 import { TeamPage } from "../pages/TeamPage";
 import { useLocale } from "../i18n/LocaleContext";
+
+const RecipeBook = lazy(() => import("../pages/FoodFromEventsTab").then(module => ({ default: module.FoodFromEvents })));
 
 function RequireCapability({
   capability,
@@ -105,7 +106,7 @@ const routes = [
         path: "/offers",
         element: <OffersLayout />,
         children: [
-          { index: true, element: <OffersPage /> },
+          { index: true, element: <OffersRedirect /> },
           { path: ":slug", element: <ContentPage section="offers" /> },
         ],
       },
@@ -120,6 +121,9 @@ const routes = [
         children: [
           { index: true, element: <DashboardPage /> },
           { path: "cafe-tutors", element: <RequireCapability capability="cafe_tutors"><TutorPanel /></RequireCapability> },
+          { path: "food", element: <RequireCapability capability="theme_review">
+            <Suspense fallback={<Loading />}><RecipeBook /></Suspense>
+          </RequireCapability> },
           { path: "minutes", element: <RequireCapability capability="minutes"><WikiPage /></RequireCapability> },
           {
             path: "posts",

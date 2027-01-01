@@ -1,8 +1,9 @@
+import { useEventClock } from "../hooks/useEventClock";
 import { Link } from "react-router-dom";
 
 import { EmptyState, ErrorState, Loading } from "../components/ui";
 import { useData } from "../data/DataProviderContext";
-import { sortEvents, whenLabel } from "./eventFormats";
+import { happeningNow, upcomingEvents, whenLabel, whereLabel } from "./eventFormats";
 import { useAsync } from "../hooks/useAsync";
 import { useLocale } from "../i18n/LocaleContext";
 
@@ -11,11 +12,12 @@ export function KaraokePage() {
   const { locale } = useLocale();
   const de = locale === "de";
   const posts = useAsync(() => data.getPublicPosts(), [data]);
+  useEventClock(posts.data?.events);
 
   if (posts.loading) return <Loading />;
   if (posts.error || !posts.data) return <ErrorState error={posts.error} onRetry={posts.reload} />;
 
-  const karaokeEvent = sortEvents(posts.data.events).find((event) => event.eventKind === "karaoke");
+  const karaokeEvent = upcomingEvents(posts.data.events).find((event) => event.eventKind === "karaoke");
 
   return (
     <>
@@ -25,7 +27,7 @@ export function KaraokePage() {
       </header>
 
       {karaokeEvent ? (
-        <p><Link to={`/events/${karaokeEvent.slug}`}>{karaokeEvent.title.full} · {whenLabel(karaokeEvent.startsAt, locale)}</Link></p>
+        <p>{happeningNow(karaokeEvent) && (de ? "Läuft gerade · " : "Happening now · ")}<Link to={`/events/${karaokeEvent.slug}`}>{karaokeEvent.title.full} · {whenLabel(karaokeEvent.startsAt, locale)}</Link> · {whereLabel(karaokeEvent)}</p>
       ) : (
         <EmptyState>
           <p>
@@ -38,6 +40,7 @@ export function KaraokePage() {
           </Link>
         </EmptyState>
       )}
+      <Link to="/events/archive?e=karaoke-night">{de ? "Vergangene Treffen" : "Past meetings"}</Link>
     </>
   );
 }

@@ -1,3 +1,4 @@
+import { Coordinates } from "../components/SectionLinks";
 import { useState } from "react";
 import { Link } from "react-router-dom";
 
@@ -58,7 +59,7 @@ function TeamPhotoHero({ locale }: { locale: "en" | "de" }) {
     <>
       <header className="team-hero">
         <div>
-          <p className="hero-coords">{de ? "Wer wir sind" : "Who we are"} · 50°46′ N · 6°05′ E</p>
+          <Coordinates />
           <h1>{de ? "Das INCAS-" : "The INCAS "}<em>Team</em></h1>
           <p>
             {de
@@ -109,7 +110,7 @@ export function TeamPage() {
       {theme === "spotlight" ? (
         <>
           <header className="events-hero">
-            <p className="hero-coords">{de ? "Wer wir sind" : "Who we are"} · 50°46′ N · 6°05′ E</p>
+            <Coordinates />
             <h1>{de ? "Das INCAS Team" : "The INCAS Team"}</h1>
           </header>
           <TeamSpotlight locale={locale} />

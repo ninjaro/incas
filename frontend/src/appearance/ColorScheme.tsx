@@ -1,15 +1,8 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 
-import { useSession } from "../auth/SessionContext";
 import { useCurrentLocale } from "../i18n/LocaleContext";
 
-/**
- * Admin-only dark appearance. The switch is offered while an access key is
- * active and themes the whole site (public pages included) through
- * `html[data-theme="dark"]`; locking the admin returns visitors to the
- * regular light design. The choice is a per-device convenience.
- */
-const STORAGE_KEY = "incas.admin.colorScheme";
+const STORAGE_KEY = "incas.colorScheme";
 
 function readStoredDark(): boolean {
   try {
@@ -37,7 +30,6 @@ export function applyColorScheme(dark: boolean) {
 }
 
 type ColorSchemeState = {
-  /** Whether the switch is offered (an admin capability is active). */
   available: boolean;
   dark: boolean;
   setDark: (dark: boolean) => void;
@@ -46,10 +38,7 @@ type ColorSchemeState = {
 const ColorSchemeContext = createContext<ColorSchemeState | null>(null);
 
 export function ColorSchemeProvider({ children }: { children: ReactNode }) {
-  const session = useSession();
-  const [preferDark, setPreferDark] = useState(readStoredDark);
-  const available = session.capabilities.length > 0;
-  const dark = preferDark && available && !session.loading;
+  const [dark, setPreferDark] = useState(readStoredDark);
 
   useEffect(() => {
     applyColorScheme(dark);
@@ -60,7 +49,7 @@ export function ColorSchemeProvider({ children }: { children: ReactNode }) {
     setPreferDark(next);
   }, []);
 
-  const value = useMemo(() => ({ available, dark, setDark }), [available, dark, setDark]);
+  const value = useMemo(() => ({ available: true, dark, setDark }), [dark, setDark]);
   return <ColorSchemeContext.Provider value={value}>{children}</ColorSchemeContext.Provider>;
 }
 

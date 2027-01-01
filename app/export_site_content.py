@@ -6,6 +6,7 @@ import json
 import os
 
 from app.api.public import SUPPORTED_LOCALES, serialize_content, serialize_site
+from app.routes.helpers.tandem_form import get_country_label_map, get_language_label_map
 from app.site_content import SITE_PAGES
 
 OUTPUT_PATH = os.path.join(
@@ -23,6 +24,8 @@ def build_site_snapshot():
             slug = key.replace("_", "-")
             pages[key] = serialize_content(slug, locale)
         snapshot[locale] = {
+            "countryCodes": sorted(get_country_label_map()),
+            "languageCodes": sorted(get_language_label_map()),
             "strings": site["strings"],
             "nav": site["nav"],
             "offers": site["offers"],

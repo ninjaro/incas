@@ -58,7 +58,7 @@ for (const width of [390, 560, 561, 1200]) test(`public grid dates, filters and 
   });
   const eventDay = page.locator(".cal-cell.has-events").filter({ has: page.locator("span") }).first();
   const grid = page.locator(".cal-grid.is-public-grid");
-  await expect(grid.locator(".cal-cell:visible")).toHaveCount(42);
+  await expect(grid.locator(".cal-cell:visible")).toHaveCount(35);
   expect(await grid.evaluate(el => getComputedStyle(el).gridTemplateColumns.split(" ").length)).toBe(7);
   const count = await grid.locator(".has-events").count();
   if (width <= 560) await page.locator(".cal-drop-toggle").click();
@@ -113,11 +113,15 @@ test("Contact selected and focused states remain semantically distinct", async (
   expect(outline).not.toBe("none");
 });
 
-test("only an authorized session can use the dark appearance and minutes editor", async ({ page }) => {
+test("dark appearance is public but minutes require authorization", async ({ page }) => {
   await page.goto("/#/wiki");
-  await expect(page.locator(".wiki-content, .color-scheme-toggle")).toHaveCount(0);
-  await unlockDemoAdmin(page);
+  await expect(page.locator(".wiki-content")).toHaveCount(0);
+  await page.goto("/#/admin/minutes");
+  await expect(page.getByRole("button", { name: "New minutes" })).toHaveCount(0);
   await page.locator(".color-scheme-toggle").first().click();
+  await page.reload();
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+  await unlockDemoAdmin(page);
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
   await page.goto("/#/admin/minutes");
   await page.getByRole("button", { name: "New minutes" }).click();

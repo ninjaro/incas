@@ -61,7 +61,8 @@
   }
 }
 
-.hero-coords {
+.hero-coords span { white-space: nowrap; }
+.shell-main p.hero-coords {
   font-family: var(--font-mono);
   font-size: 0.72rem;
   letter-spacing: 0.34em;

@@ -5,6 +5,17 @@ from conftest import API_HEADERS, unlock
 from app.models import Post, db
 
 
+def test_recipe_book_requires_review_permission(app, client, tmp_path):
+    index = tmp_path / "index.html"
+    index.write_text('<html><body><div id="root"></div></body></html>', encoding="utf-8")
+    app.config.update(REACT_PRIMARY_FRONTEND=True, SPA_INDEX_PATH=str(index))
+    assert client.get("/admin/food").status_code == 403
+    unlock(client, app, "writer", ["minutes"])
+    assert client.get("/admin/food/").status_code == 403
+    unlock(client, app, "review", ["theme_review"])
+    assert client.get("/admin/food").status_code == 200
+
+
 def test_private_minutes_and_attachment(app, client):
     url = "/api/v1/admin/minutes"
     for path in ["/wiki", "/admin/minutes", url, url + "/1/attachment"]:

@@ -19,3 +19,15 @@ it("uses the actual Berlin day and exceptional time across both DST transitions"
   expect(whenLabel("2026-10-25T01:30Z", "de")).toContain("02:30");
   expect(whenLabel("2026-07-14T17:30Z", "de")).toContain("19:30");
 });
+
+it("keeps meetings until the end but not departed trips or expired events", () => {
+  const start = Date.parse("2027-01-12T19:00Z");
+  const end = Date.parse("2027-01-12T23:00Z");
+  const meeting = { slug: "cafe", eventKind: "cafe_lingua", startsAt: new Date(start).toISOString(),
+    endsAt: new Date(end).toISOString(), isLive: true, publicationState: "live" } as PublicPost;
+  const trip = { ...meeting, slug: "trip", eventKind: "trip" };
+  expect(upcomingEvents([meeting, trip], start - 1)).toEqual([meeting, trip]);
+  expect(upcomingEvents([meeting, trip], start)).toEqual([meeting]);
+  expect(upcomingEvents([meeting, trip], end - 1)).toEqual([meeting]);
+  expect(upcomingEvents([meeting, trip], end)).toEqual([]);
+});

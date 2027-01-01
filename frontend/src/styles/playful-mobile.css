@@ -167,49 +167,9 @@
   .env-airmail b { font-size: 0.6rem; }
   .env-postmark { width: 84px; bottom: 14px; right: 10px; }
 
-  /* ---- Team spread: photo, then the facts as pinned slips under it ---- */
-  .team-spread { display: grid; grid-template-columns: 1fr; row-gap: 22px; margin-top: 26px; }
-  .team-notes { display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px 12px; padding: 0; position: static !important; }
-  .team-notes-left, .team-notes-right { align-items: stretch; text-align: left; }
-  .team-notes-right { margin-top: -8px; }
-  .team-note, .team-note-float {
-    position: static !important;
-    display: block;
-    max-width: none;
-    margin: 0;
-    padding: 16px 14px 14px;
-    background: #fffdf6;
-    box-shadow: 0 1px 1px rgba(90, 55, 15, 0.1), 0 7px 14px rgba(90, 55, 15, 0.14);
-    font-size: 0.95rem;
-    line-height: 1.4;
-    text-align: left;
-    transform: rotate(-1deg) !important;
-  }
-  .team-note, .team-note-float { position: relative !important; inset: auto !important; }
-  .team-notes > :nth-child(even) { background: #f4f1de; transform: rotate(1.2deg) !important; }
-  .team-note::before, .team-note-float::before {
-    content: "";
-    position: absolute;
-    top: -9px;
-    left: 50%;
-    width: 20px;
-    height: 20px;
-    margin-left: -10px;
-    border-radius: 50%;
-    background:
-      radial-gradient(circle at 32% 26%, rgba(255, 255, 255, 0.9) 0 9%, rgba(255, 255, 255, 0) 36%),
-      radial-gradient(circle at 36% 30%, #ffa763, var(--incas-orange) 44%, var(--incas-orange-deep) 78%, #6d2a00);
-    box-shadow: 0 3px 5px rgba(80, 45, 10, 0.36);
-  }
-  .team-notes > :nth-child(even)::before {
-    background:
-      radial-gradient(circle at 32% 26%, rgba(255, 255, 255, 0.9) 0 9%, rgba(255, 255, 255, 0) 36%),
-      radial-gradient(circle at 36% 30%, #b9c983, var(--olive-light) 44%, var(--pine) 78%, #2c3714);
-  }
-  .team-note span { display: block; }
-  /* arrow-only notes have nothing to say without their arrows */
-  .team-note:not(:has(span)) { display: none; }
-  .note-arrow { display: none; }
+  /* The photo leads, with four unboxed captions underneath. */
+  .team-notes { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; width: 100%; }
+  .team-note { font-size: 1rem; overflow-wrap: anywhere; }
   .team-photo-wrap { transform: rotate(1.4deg); }
   .find-us { grid-template-columns: 1fr; gap: 18px; }
   .insta-grid { grid-template-columns: repeat(2, 1fr); }
@@ -218,38 +178,12 @@
   .board-cols { display: block !important; }
   .board-col { display: block; }
   .poster { margin: 0 0 30px; transform: none !important; }
-  .events-tabs { overflow-x: auto; -webkit-overflow-scrolling: touch; }
   .register-layout { grid-template-columns: 1fr !important; }
   .letter-sheet { transform: none; padding: 30px 20px 26px; }
   .letter-head { padding-right: 0; }
   .letter-stamp { display: none; }
   .register-aside .card { transform: none !important; }
 
-  /* ---- Calendar: an agenda of the days that have something on ---- */
-  .cal-grid:not(.is-public-grid) { display: flex !important; flex-direction: column; gap: 10px; }
-  .cal-grid:not(.is-public-grid) .cal-grid-head { display: none; }
-  .cal-grid:not(.is-public-grid) .cal-grid-row { display: contents; }
-  .cal-grid:not(.is-public-grid) .cal-cell:not(:has(.cal-chip)), .cal-grid:not(.is-public-grid) .cal-cell.is-dimmed { display: none; }
-  .cal-grid:not(.is-public-grid) .cal-cell:has(.cal-chip) {
-    display: grid;
-    grid-template-columns: 32px minmax(0, 1fr);
-    gap: 4px 12px;
-    align-items: center;
-    min-height: 0;
-    padding: 14px 16px;
-    background: var(--paper);
-    box-shadow: 0 1px 1px rgba(90, 55, 15, 0.08), 0 6px 14px rgba(90, 55, 15, 0.1);
-  }
-  .cal-grid:not(.is-public-grid) .cal-cell:has(.cal-chip)::first-line { font-weight: 700; }
-  .cal-grid:not(.is-public-grid) .cal-cell > span { grid-column: 2; }
-  .cal-grid:not(.is-public-grid) .cal-cell .cal-chip {
-    margin: 0;
-    font-size: 1rem;
-    padding: 6px 10px;
-    white-space: normal;
-    overflow-wrap: anywhere;
-  }
-  .cal-grid:not(.is-public-grid) .cal-cell .cal-save { grid-column: 2; margin-top: 2px; }
   /* Seven chips wrap into three rows on a phone, so collapse them into a dropdown. */
   .cal-filters { position: relative; display: block !important; margin: 18px 0 4px; }
   .cal-filters-label { display: none; }

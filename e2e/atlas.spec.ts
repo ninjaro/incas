@@ -32,7 +32,7 @@ test("the atlas follows the document without intercepting interaction or retaini
   await expect(page.locator("body")).toHaveJSProperty("scrollWidth", 320);
 });
 
-test("changing charts preserves the active registration and locking restores day", async ({ page }) => {
+test("changing charts preserves the active registration and locking keeps the device preference", async ({ page }) => {
   await unlockDemoAdmin(page);
   await page.goto("/#/events#register");
   const picker = page.locator(".letter-sheet select").first();
@@ -53,8 +53,11 @@ test("changing charts preserves the active registration and locking restores day
     links.every(link => link.scrollWidth <= link.clientWidth),
   )).toBe(true);
   await page.getByRole("button", { name: "Lock admin" }).click();
+  await expect(page.getByRole("button", { name: "Lock admin" })).toHaveCount(0);
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+  await page.locator(".site-nav-menu-toggle").click();
+  await page.locator(".site-nav .color-scheme-toggle").click();
   await expect(page.locator("html")).not.toHaveAttribute("data-theme", "dark");
-  await expect(page.locator(".color-scheme-toggle")).toHaveCount(0);
 });
 
 test("Café Lingua boats show only confirmed tables for the requested occurrence", async ({ page }) => {

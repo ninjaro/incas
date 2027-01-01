@@ -166,9 +166,25 @@ const demoCopyDe: Record<string, [string, string]> = {
   opening_ceremony: ["Lerne die INCAS-Teams und das Semesterprogramm kennen.", "Wir stellen unsere Arbeitsgruppen vor und laden zum Empfang ein. Die Anmeldung ist kostenlos, die Plätze sind begrenzt."],
 };
 
+const topicsDe: Record<string, string> = {
+  "North American culture": "Nordamerikanische Kultur", "Latin American culture": "Lateinamerikanische Kultur",
+  "European culture": "Europäische Kultur", "Arab culture": "Arabische Kultur", "Around the World": "Rund um die Welt",
+  "Maastricht, Netherlands": "Maastricht, Niederlande", "Cologne, Germany": "Köln, Deutschland",
+  "Mons, Belgium": "Mons, Belgien", "Bonn, Germany": "Bonn, Deutschland", "Liège, Belgium": "Lüttich, Belgien",
+  "Drachenfels, Germany": "Drachenfels, Deutschland", "Luxembourg City, Luxembourg": "Luxemburg, Luxemburg",
+};
+const regionNames = new Intl.DisplayNames("de", { type: "region" });
+
 export function localizeDemoEvent(event: PublicPost, locale: string): PublicPost {
   const copy = locale === "de" && event.eventKind && demoCopyDe[event.eventKind];
-  return copy ? { ...event, summary: copy[0], bodyHtml: `<p>${copy[1]}</p>` } : event;
+  if (!copy || !event.eventKind) return event;
+  const name = getEventKind(event.eventKind)?.label.de ?? event.title.full;
+  const destination = topicsDe[event.destination] ?? event.destination;
+  const focus = destination || topicsDe[event.title.focus] ||
+    (event.countryCode && regionNames.of(event.countryCode)) || event.title.focus;
+  const title = focus ? { full: name + ": " + focus, prefix: name + ":", focus }
+    : { ...event.title, full: name };
+  return { ...event, destination, title, summary: copy[0], bodyHtml: `<p>${copy[1]}</p>` };
 }
 
 export function buildDemoEvents(): PublicPost[] {
