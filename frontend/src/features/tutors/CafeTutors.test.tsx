@@ -12,11 +12,11 @@ it("omits an empty harbour and preserves the first spelling of each confirmed ta
   expect(screen.queryByRole("list")).toBeNull();
 
   const longName = "a".repeat(64);
-  rerender(<LanguageHarbour de languages={["  Polish ", "polish", "English", "fr-FR", longName]} />);
+  rerender(<LanguageHarbour de languages={["  Polish ", "polish", "Polnisch", "Polski", "English", "Englisch", "Arabic", "fr-FR", longName]} />);
   expect(screen.getByRole("heading")).toHaveTextContent("Bestätigte Sprachtische");
   const items = screen.getAllByRole("listitem");
-  expect(items.map(item => item.textContent)).toEqual(["Polish", "English", "fr-FR", longName]);
+  expect(items.map(item => item.textContent)).toEqual(["Polish", "English", "Arabic", "fr-FR", longName]);
   expect(items.map(item => item.querySelector(".harbour-flag")?.getAttribute("data-flag")))
-    .toEqual(["pl", "pennant", "fr", "pennant"]);
+    .toEqual(["pl", "pennant", "pennant", "fr", "pennant"]);
   expect(screen.queryByRole("img")).toBeNull();
 });

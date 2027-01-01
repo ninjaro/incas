@@ -13,6 +13,7 @@ import worldTopo from "world-atlas/countries-110m.json";
 import type { PublicPost, PublicPostsResponse } from "../api/types";
 import { EventCard, EventDate, EventIcon, EventMarker, EventTitle, PinnedBadge } from "../components/events";
 import { EmptyState, ErrorState, Loading } from "../components/ui";
+import { localizeDemoEvent } from "../data/fixtures";
 import { useData } from "../data/DataProviderContext";
 import { usePublicTheme } from "../features/themes/usePublicTheme";
 import { useAsync } from "../hooks/useAsync";
@@ -841,6 +842,7 @@ export function LandingPage() {
   const [showArchive, setShowArchive] = useState(false);
   if (posts.loading || themeLoading) return <Loading />;
   if (posts.error || !posts.data) return <ErrorState error={posts.error} onRetry={posts.reload} />;
-  const content = { ...posts.data, events: upcomingEvents(posts.data.events) };
+  const events = upcomingEvents(posts.data.events);
+  const content = { ...posts.data, events: data.isDemo ? events.map(event => localizeDemoEvent(event, locale)) : events };
   return <>{isPreview ? <p className="notice notice-info">{locale === "de" ? "Theme-Vorschau" : "Theme preview"}: <strong>{theme}</strong>.</p> : null}{theme === "editorial" ? <EditorialLanding data={content} locale={locale} /> : theme === "event-first" ? <EventFirstLanding data={content} locale={locale} /> : theme === "portal" ? <PortalLanding data={content} locale={locale} /> : <PlayfulLanding data={content} locale={locale} />}{content.archivedEvents.length ? <section className="landing-archive"><button type="button" className="btn btn-ghost" onClick={() => setShowArchive((value) => !value)} aria-expanded={showArchive}>{showArchive ? (locale === "de" ? "Vergangene Events ausblenden" : "Hide past events") : (locale === "de" ? "Vergangene Events anzeigen" : "Show past events")}</button>{showArchive ? <div className="event-grid">{content.archivedEvents.slice(0, 6).map((event) => <EventCard key={event.slug} event={event} locale={locale} compact />)}</div> : null}</section> : null}</>;
 }

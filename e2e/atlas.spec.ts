@@ -60,28 +60,13 @@ test("changing charts preserves the active registration and locking restores day
 test("Café Lingua boats show only confirmed tables for the requested occurrence", async ({ page }) => {
   await unlockDemoAdmin(page);
   const harbour = page.locator(".language-harbour");
-  const dates = [["2026-07-14", "English"], ["2026-08-11", "Polish"]];
-  for (const [date, language] of dates) {
-    await page.goto("/#/events/cafe-lingua-" + date);
-    await page.locator("summary").filter({ hasText: "Tutor a language table" }).click();
-    await expect(harbour).toHaveCount(0);
-    await page.locator('input[name="email"]').fill("synthetic@example.org");
-    await page.locator('input[name="language"]').fill(language);
-    await page.locator('input[name="fluent"]').check();
-    await page.getByRole("button", { name: "Offer to tutor" }).click();
-    await expect(page.getByText(/contact you by email/)).toBeVisible();
-    await page.goto("/#/admin/cafe-tutors");
-    await page.getByRole("button", { name: "Confirm", exact: true }).click();
-    await expect(page.getByText(language, { exact: true }).locator("..").getByRole("button")).toHaveText("Undo confirmation");
-    await page.goto("/#/events/cafe-lingua-" + date);
-    await expect(harbour).toHaveText(language);
-  }
-
-  await expect(harbour.locator(".harbour-flag")).toHaveAttribute("data-flag", "pl");
+  const first = ["Polish", "Italian", "Japanese", "English"];
   await page.goto("/#/offers/cafe-lingua");
-  await expect(harbour).toHaveText("English");
-  await expect(harbour.locator(".harbour-flag")).toHaveAttribute("data-flag", "pennant");
-  const boat = harbour.locator("img");
+  await expect(harbour.locator("li")).toHaveText(first);
+  await expect(harbour.locator('[data-flag="pennant"]')).toHaveCount(1);
+  await expect(page.locator("main")).not.toContainText("@example.org");
+  await expect(page.locator("main")).not.toContainText("Arabic");
+  const boat = harbour.locator("img").first();
   await boat.scrollIntoViewIfNeeded();
   await boat.evaluate(el => el.decode());
   const day = await boat.getAttribute("src");
@@ -91,4 +76,23 @@ test("Café Lingua boats show only confirmed tables for the requested occurrence
   await boat.scrollIntoViewIfNeeded();
   await boat.evaluate(el => el.decode());
   await expect(page.locator("body")).toHaveJSProperty("scrollWidth", 320);
+
+  await page.goto("/#/events/cafe-lingua-2026-08-11");
+  await expect(harbour.locator("li")).toHaveText(["French", "German"]);
+  await page.goto("/#/events/cafe-lingua-2026-09-08");
+  await expect(page.getByText("No registration needed to attend.")).toBeVisible();
+  await expect(page.locator("summary").filter({ hasText: "Tutor a language table" })).toBeVisible();
+  await expect(harbour).toHaveCount(0);
+  await page.goto("/#/admin/cafe-tutors");
+  const table = page.locator(".admin-content .card").first();
+  await expect(table.locator("h2")).toContainText("4/6");
+  await table.getByRole("button", { name: "Confirm", exact: true }).click();
+  await expect(table.locator("h2")).toContainText("5/6");
+  await page.goto("/#/offers/cafe-lingua");
+  await expect(harbour.locator("li")).toHaveText([...first, "Arabic"]);
+  await page.goto("/#/admin/cafe-tutors");
+  await table.locator("p").filter({ hasText: "Arabic" }).getByRole("button").click();
+  await expect(table.locator("h2")).toContainText("4/6");
+  await page.goto("/#/events/cafe-lingua-2026-07-14");
+  await expect(harbour.locator("li")).toHaveText(first);
 });

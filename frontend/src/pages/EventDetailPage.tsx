@@ -1,6 +1,6 @@
 import { CafeTutors } from "../features/tutors/CafeTutors";
 import { useEffect } from "react";
-import { Link, useNavigate, useParams } from "react-router-dom";
+import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 
 import {
   ArchivedBadge,
@@ -13,18 +13,21 @@ import {
   EventTitle,
   PinnedBadge,
 } from "../components/events";
+import { AuthoredContent } from "../components/AuthoredContent";
 import { ErrorState, Loading } from "../components/ui";
+import { localizeDemoEvent } from "../data/fixtures";
 import { useData } from "../data/DataProviderContext";
 import { KaraokeEventFeature } from "../features/karaoke/KaraokePublicPage";
 import { EventRegistrationForm } from "../features/registration/EventRegistrationForm";
 import { useAsync } from "../hooks/useAsync";
 import { useLocale } from "../i18n/LocaleContext";
 import { getEventKind } from "../domain/eventKinds";
+import { toDateTimeLocal } from "../utils/datetime";
 import { assetUrl } from "../utils/assets";
 
 export function EventDescription({ bodyHtml, summary }: { bodyHtml: string; summary: string }) {
   if (bodyHtml) {
-    return <div className="card site-content" dangerouslySetInnerHTML={{ __html: bodyHtml }} />;
+    return <AuthoredContent className="card site-content" html={bodyHtml} />;
   }
   return <div className="card site-content"><p>{summary}</p></div>;
 }
@@ -32,6 +35,7 @@ export function EventDescription({ bodyHtml, summary }: { bodyHtml: string; summ
 export function EventDetailPage() {
   const { slug = "" } = useParams();
   const navigate = useNavigate();
+  const { state } = useLocation();
   const data = useData();
   const { locale } = useLocale();
   const de = locale === "de";
@@ -39,13 +43,16 @@ export function EventDetailPage() {
 
   useEffect(() => {
     if (post.data && post.data.slug !== slug) {
-      navigate(`/events/${post.data.slug}`, { replace: true });
+      navigate(`/events/${post.data.slug}`, { replace: true, state });
     }
-  }, [navigate, post.data, slug]);
+  }, [navigate, post.data, slug, state]);
 
   if (post.loading) return <Loading />;
   if (post.error || !post.data) return <ErrorState error={post.error} onRetry={post.reload} />;
-  const event = post.data;
+  const event = data.isDemo ? localizeDemoEvent(post.data, locale) : post.data;
+  const month = toDateTimeLocal(event.startsAt).slice(0, 7);
+  const search = typeof state?.calendarSearch === "string"
+    ? state.calendarSearch : month ? `?month=${month}` : "";
   const eventImage = assetUrl(event.imageUrl);
   const eventKindLabel = event.eventKind
     ? getEventKind(event.eventKind)?.label[de ? "de" : "en"] ?? event.eventKind.replaceAll("_", " ")
@@ -53,7 +60,7 @@ export function EventDetailPage() {
 
   return (
     <article className="event-detail">
-      <Link to="/calendar" className="back-link">{de ? "Zurück zum Kalender" : "Back to calendar"}</Link>
+      <Link to={{ pathname: "/calendar", search }} className="back-link">{de ? "Zurück zum Kalender" : "Back to calendar"}</Link>
       <header className="event-detail-hero">
         <div className="event-detail-heading">
           <div className="event-detail-type"><EventIcon eventKind={event.eventKind} /><EventMarker eventKind={event.eventKind} />{eventKindLabel ? <span>{eventKindLabel}</span> : null}</div>
@@ -83,7 +90,7 @@ export function EventDetailPage() {
               {event.destination ? <div><dt>{de ? "Ziel" : "Destination"}</dt><dd>{event.destination}</dd></div> : null}
               {event.eventPublicId ? <div><dt>{de ? "Event-ID" : "Event ID"}</dt><dd>{event.eventPublicId}</dd></div> : null}
             </dl>
-            {event.registration ? <><EventPaymentNotice registration={event.registration} locale={locale} /><p>{event.registration.nonCancelledCount} {de ? "aktive Anmeldungen" : "non-cancelled applications"}</p></> : null}
+            {event.registration ? <><EventPaymentNotice event={event} locale={locale} /><p>{event.registration.nonCancelledCount} {de ? "aktive Anmeldungen" : "non-cancelled applications"}</p></> : null}
           </div>
           {event.socialLinks.length ? <div className="card"><h2>{de ? "Geteilt auf" : "Also published on"}</h2>{event.socialLinks.map((link) => <a key={link.url} href={link.url} target="_blank" rel="noreferrer">{link.provider}{link.isSimulated ? ` (${de ? "simuliert" : "simulated"})` : ""}</a>)}</div> : null}
         </aside>

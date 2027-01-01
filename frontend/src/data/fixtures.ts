@@ -136,7 +136,7 @@ function baseEvent(
     durationMinutes: kind?.defaultDurationMinutes ?? 180,
     imageUrl,
     bodyHtml,
-    eventPublicId: `EVT-DEMO-${slug.slice(-10).replaceAll("-", "")}`,
+    eventPublicId: `EVT-DEMO-${slug.slice(-10).replaceAll("-", "")}-${eventKind.toUpperCase()}`,
     venue: eventKind === "trip" ? "" : kind?.schedule?.weekday === 1 ? "Humboldt-Haus (UG)" : "Humboldt-Haus",
     address: eventKind === "trip" ? "" : "Pontstraße 41",
     city: eventKind === "trip" ? "" : "Aachen",
@@ -152,17 +152,36 @@ function baseEvent(
   };
 }
 
+// Only generated examples are localized here. Never infer translations from
+// organizer-provided titles, descriptions or arbitrary event kinds in the API.
+const demoCopyDe: Record<string, [string, string]> = {
+  cafe_lingua: ["Sprachtische und Gespräche in entspannter Runde.", "Wähle einen Sprachtisch, lerne neue Leute kennen und bleib so lange du möchtest."],
+  board_games: ["Offene Spielrunden, gemischte Tische und Snacks.", "Wir spielen Party- und Strategiespiele. Du kannst jederzeit einsteigen."],
+  karaoke: ["Internationales Karaoke, Duette und ein offenes Mikrofon.", "Wünsch dir einen Song, sing im Duett oder feiere mit dem Publikum."],
+  dance: ["Paartanz für Einsteiger mit anschließendem freien Tanzen.", "Wir beginnen mit einem kurzen Workshop. Danach bleibt Zeit zum Üben."],
+  international_tuesday: ["Gesprächsrunden für alle, die neu in Aachen sind.", "Bei Kennenlernspielen und an offenen Tischen kommst du mit anderen ins Gespräch."],
+  country_evening: ["Ein Abend mit Geschichten und Traditionen aus einer anderen Region.", "Lerne Land und Leute bei Musik, Gesprächen und kulinarischen Eindrücken kennen."],
+  breakfast: ["Ein internationales Frühstück am Samstag.", "Starte mit uns in den Tag und probiere gemeinsam mit anderen neue Gerichte."],
+  trip: ["Ein gemeinsamer Ausflug ab Aachen.", "Wir treffen uns am Aachener Hauptbahnhof. Die Karte dient nur zur Übersicht, nicht zur Navigation."],
+  opening_ceremony: ["Lerne die INCAS-Teams und das Semesterprogramm kennen.", "Wir stellen unsere Arbeitsgruppen vor und laden zum Empfang ein. Die Anmeldung ist kostenlos, die Plätze sind begrenzt."],
+};
+
+export function localizeDemoEvent(event: PublicPost, locale: string): PublicPost {
+  const copy = locale === "de" && event.eventKind && demoCopyDe[event.eventKind];
+  return copy ? { ...event, summary: copy[0], bodyHtml: `<p>${copy[1]}</p>` } : event;
+}
+
 export function buildDemoEvents(): PublicPost[] {
   const anchor = berlinDateParts();
   const events: PublicPost[] = [];
-  let specialIndex = 0;
-  let countryIndex = 0;
-  let breakfastIndex = 0;
-  let tripIndex = 0;
   const rules = demoEventCatalog.rules;
 
   for (let offset = -rules.monthsBefore; offset <= rules.monthsAfter; offset += 1) {
     const current = shiftedMonth(anchor.year, anchor.month, offset);
+    // October 2026 is the first month of the original January QA window.
+    // The rotation must not move when an earlier month drops off the list.
+    const monthIndex = (current.year - 2026) * 12 + current.month - 10;
+    const cycle = (index: number, length: number) => ((index % length) + length) % length;
     const tuesdays = weekdaysInMonth(current.year, current.month, rules.tuesdayWeekday);
     const saturdays = weekdaysInMonth(current.year, current.month, rules.saturdayWeekday);
     tuesdays.forEach((day, index) => {
@@ -171,7 +190,7 @@ export function buildDemoEvents(): PublicPost[] {
         const starts = berlinIso(current.year, current.month, day, "20:00");
         event = baseEvent(`cafe-lingua-${starts.slice(0, 10)}`, "Café Lingua", "cafe_lingua", starts, "Relaxed language tables and conversation rounds.", "<p>Choose a language table, meet new people and stay for as long as you like.</p>", "/static/img/site/cafe-lingua.webp");
       } else if (index === 2) {
-        const topic = demoEventCatalog.countryEvenings[countryIndex++ % demoEventCatalog.countryEvenings.length];
+        const topic = demoEventCatalog.countryEvenings[cycle(monthIndex, demoEventCatalog.countryEvenings.length)];
         const starts = berlinIso(current.year, current.month, day, "20:00");
         event = baseEvent(`country-evening-${topic.label.toLowerCase()}-${starts.slice(0, 10)}`, `Country Evening: ${topic.label}`, "country_evening", starts, topic.description, `<p>${topic.description}</p><p>Join us for stories, food ideas, music and conversation.</p>`, "/static/img/site/country-evening.webp");
         event.title = { full: event.title.full, prefix: "Country Evening:", focus: topic.label };
@@ -182,7 +201,9 @@ export function buildDemoEvents(): PublicPost[] {
           target: { kind: "country", label: topic.label, countryCodes: event.countryCode ? [event.countryCode] : [], center: [15, 30], zoom: 1.8 },
         };
       } else {
-        const template = demoEventCatalog.tuesdaySpecials[specialIndex++ % demoEventCatalog.tuesdaySpecials.length];
+        // Alternate the first and fourth Tuesdays; the fifth is an extra session.
+        const special = index === 4 ? 2 : 1 + monthIndex * 2 + (index === 3 ? 1 : 0);
+        const template = demoEventCatalog.tuesdaySpecials[cycle(special, demoEventCatalog.tuesdaySpecials.length)];
         const starts = berlinIso(current.year, current.month, day, getEventKind(template.event_kind)?.schedule?.time ?? "20:00");
         event = baseEvent(`${template.slug}-${starts.slice(0, 10)}`, template.title, template.event_kind, starts, template.summary, `<p>${template.body}</p>`, template.image_url);
       }
@@ -191,12 +212,12 @@ export function buildDemoEvents(): PublicPost[] {
 
     const breakfastDay = saturdays[rules.breakfastSaturdayIndex];
     if (breakfastDay) {
-      const topic = demoEventCatalog.breakfasts[breakfastIndex++ % demoEventCatalog.breakfasts.length];
+      const topic = demoEventCatalog.breakfasts[cycle(monthIndex, demoEventCatalog.breakfasts.length)];
       const starts = berlinIso(current.year, current.month, breakfastDay, "10:00");
-      const event = baseEvent(`international-breakfast-${starts.slice(0, 10)}`, `International Breakfast: ${topic.label}`, "breakfast", starts, topic.description, `<p>${topic.description}</p><p>The EUR 2 deposit is returned after participation.</p>`, "/static/img/site/international-breakfast.webp");
+      const event = baseEvent(`international-breakfast-${starts.slice(0, 10)}`, `International Breakfast: ${topic.label}`, "breakfast", starts, topic.description, `<p>${topic.description}</p>`, "/static/img/site/international-breakfast.webp");
       event.title = { full: event.title.full, prefix: "International Breakfast:", focus: topic.label };
       const defaults = demoEventCatalog.paymentDefaults.breakfast;
-      event.registration = { hasQueue: true, availability: "available", capacity: defaults.capacity, confirmedCount: 8, reservedCount: 12, waitingListCount: 0, nonCancelledCount: 12, placesRemaining: defaults.capacity - 12, mode: "queue", priceCents: defaults.priceCents, currency: "EUR", isDeposit: defaults.isDeposit, depositExplanation: "The EUR 2 deposit is returned after participation." };
+      event.registration = { hasQueue: true, availability: "available", capacity: defaults.capacity, confirmedCount: 8, reservedCount: 12, waitingListCount: 0, nonCancelledCount: 12, placesRemaining: defaults.capacity - 12, mode: "queue", priceCents: defaults.priceCents, currency: "EUR", isDeposit: defaults.isDeposit, depositExplanation: "" };
       const code = COUNTRY_CODES[topic.label];
       event.countryCode = code ?? null;
       event.map = code ? { providerId: "amcharts-maps", providerName: "amCharts 5 + geodata", title: "Breakfast focus", description: `${topic.label} highlighted with regional context.`, note: "Zoom and pan to explore.", target: { kind: "country", label: topic.label, countryCodes: [code], center: [15, 30], zoom: 1.8 } } : null;
@@ -205,21 +226,21 @@ export function buildDemoEvents(): PublicPost[] {
 
     const tripDay = saturdays[rules.tripSaturdayIndex];
     if (tripDay) {
-      const trip = demoEventCatalog.trips[tripIndex++ % demoEventCatalog.trips.length];
+      const trip = demoEventCatalog.trips[cycle(monthIndex, demoEventCatalog.trips.length)];
       const starts = berlinIso(current.year, current.month, tripDay, "09:00");
       const event = baseEvent(`international-weekend-${starts.slice(0, 10)}`, `International Weekend: ${trip.label}`, "trip", starts, trip.description, `<p>${trip.description}</p><p>This is a decorative overview, not a navigation route.</p>`, "/static/img/site/international-weekend.webp");
       const destination = TRIP_POINTS[trip.label];
       event.destination = trip.label;
       event.destinationCoordinates = destination ? { latitude: destination[1], longitude: destination[0] } : null;
       const defaults = demoEventCatalog.paymentDefaults.trip;
-      const capacity = defaults.capacityMin + (tripIndex * 7) % (defaults.capacityMax - defaults.capacityMin + 1);
-      const price = defaults.priceCentsMin + ((tripIndex * 300) % (defaults.priceCentsMax - defaults.priceCentsMin + 100));
+      const capacity = defaults.capacityMin + cycle((monthIndex + 1) * 7, defaults.capacityMax - defaults.capacityMin + 1);
+      const price = defaults.priceCentsMin + cycle((monthIndex + 1) * 300, defaults.priceCentsMax - defaults.priceCentsMin + 100);
       event.registration = { hasQueue: true, availability: "available", capacity, confirmedCount: 24, reservedCount: 30, waitingListCount: 0, nonCancelledCount: 30, placesRemaining: capacity - 30, mode: "queue", priceCents: price, currency: "EUR", isDeposit: false, depositExplanation: "" };
       event.map = destination ? { providerId: "openlayers", providerName: "OpenLayers + OSM + TopoJSON", title: "Trip overview", description: `Aachen to ${trip.label}.`, note: "The orange dashed line is decorative and not a navigation route.", target: { kind: "trip", center: [(AACHEN_POINT.coordinates[0] + destination[0]) / 2, (AACHEN_POINT.coordinates[1] + destination[1]) / 2], zoom: trip.label.startsWith("Luxembourg") ? 4.2 : 6.8, origin: AACHEN_POINT, destination: { name: trip.label.split(",")[0], coordinates: destination } } } : null;
       events.push(event);
     }
 
-    if (offset === 1 && tuesdays[0]) {
+    if ((current.month === 2 || current.month === 8) && tuesdays[0]) {
       const template = demoEventCatalog.openingCeremony;
       const starts = berlinIso(current.year, current.month, tuesdays[0], "18:00");
       const event = baseEvent(
@@ -434,7 +455,7 @@ export const demoTandemRequests: TandemRequest[] = [
   },
 ];
 
-export function buildDemoKaraoke(): KaraokeAdminEntry[] {
+export function buildDemoKaraoke(inProgress: boolean): KaraokeAdminEntry[] {
   const make = (
     id: number,
     displayName: string,
@@ -459,7 +480,7 @@ export function buildDemoKaraoke(): KaraokeAdminEntry[] {
   });
 
   return [
-    make(1, "Maria", "Shallow", "Lady Gaga & Bradley Cooper", "performing", 1),
+    make(1, "Maria", "Shallow", "Lady Gaga & Bradley Cooper", inProgress ? "performing" : "approved", 1),
     make(2, "Jonas", "99 Luftballons", "Nena", "approved", 2),
     make(3, "Aisha", "Rolling in the Deep", "Adele", "approved", 3),
     make(4, "Tom", "Country Roads", "John Denver", "pending", null),

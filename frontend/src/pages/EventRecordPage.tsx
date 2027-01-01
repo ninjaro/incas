@@ -174,7 +174,6 @@ export function EventRecordPage() {
 
   useEffect(() => {
     if (record) {
-      document.title = `INCAS · ${record.title}`;
       window.scrollTo({ top: 0 });
       setOpenDeck(null);
     }

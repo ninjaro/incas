@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { Link } from "react-router-dom";
+import { Link, useLocation, type LinkProps } from "react-router-dom";
 import "ol/ol.css";
 import type { FeatureLike } from "ol/Feature.js";
 
@@ -302,14 +302,21 @@ export function EventDate({ start, end, locale }: { start: string; end?: string 
   return <time dateTime={start}>{date}, {time}{endTime ? ` - ${endTime}` : ""}</time>;
 }
 
-export function EventPaymentNotice({ registration, locale = "en" }: { registration: EventRegistrationSummary; locale?: string }) {
-  if (registration.priceCents === null || registration.priceCents <= 0) return null;
+export function EventPaymentNotice({ event, locale = "en" }: { event: PublicPost; locale?: string }) {
+  const { registration, eventKind } = event;
+  if (!registration || registration.priceCents === null || registration.priceCents <= 0) return null;
   const de = locale === "de";
+  let terms = registration.depositExplanation;
+  if (eventKind === "breakfast" && registration.isDeposit) {
+    terms = de ? "Du erhältst die Kaution bei deiner Ankunft zurück." : "Your deposit is returned on arrival.";
+  } else if (eventKind === "trip" && !registration.isDeposit) {
+    terms = de ? "Der Teilnahmebeitrag ist nicht erstattungsfähig." : "The participation fee is non-refundable.";
+  }
   const amount = new Intl.NumberFormat(locale, { style: "currency", currency: registration.currency }).format(registration.priceCents / 100);
   return (
     <div className="event-payment-notice">
       <strong>{registration.isDeposit ? `${de ? "Rückzahlbare Kaution" : "Refundable deposit"}: ${amount}` : `${de ? "Preis" : "Price"}: ${amount}`}</strong>
-      {registration.depositExplanation ? <span>{de && registration.isDeposit ? "Die Kaution wird nach der Teilnahme zurückgezahlt." : registration.depositExplanation}</span> : null}
+      {terms ? <span>{terms}</span> : null}
     </div>
   );
 }
@@ -374,11 +381,18 @@ export function EventMap({ config }: { config: EventMapConfig }) {
   );
 }
 
+// Use history state rather than a user-supplied return URL. Direct visits
+// (including a link opened in another tab) fall back to the event month.
+export function EventLink(props: LinkProps) {
+  const { pathname, search } = useLocation();
+  return <Link state={pathname === "/calendar" ? { calendarSearch: search } : null} {...props} />;
+}
+
 export function EventCard({ event, locale, compact = false }: { event: PublicPost; locale: string; compact?: boolean }) {
   const imageUrl = assetUrl(event.imageUrl);
   return (
     <article className={`event-card${compact ? " is-compact" : ""}`}>
-      <Link className="event-card-main card-primary-link" to={`/events/${event.slug}`} aria-label={event.title.full}>
+      <EventLink className="event-card-main card-primary-link" to={`/events/${event.slug}`} aria-label={event.title.full}>
         {imageUrl && !compact ? <img src={imageUrl} alt="" loading="lazy" /> : null}
         <div className="event-card-body">
           <div className="event-card-title-row">
@@ -392,9 +406,9 @@ export function EventCard({ event, locale, compact = false }: { event: PublicPos
             {event.publicationState === "archived" ? <ArchivedBadge locale={locale} /> : null}
             {event.registration ? <EventAvailability registration={event.registration} locale={locale} /> : null}
           </div>
-          {event.registration ? <EventPaymentNotice registration={event.registration} locale={locale} /> : null}
+          {event.registration ? <EventPaymentNotice event={event} locale={locale} /> : null}
         </div>
-      </Link>
+      </EventLink>
     </article>
   );
 }

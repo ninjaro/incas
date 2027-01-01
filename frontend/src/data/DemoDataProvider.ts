@@ -110,13 +110,10 @@ export class DemoDataProvider implements DataProvider {
 
   private capabilities = new Set<Capability>();
   private events = buildDemoEvents();
-  private adminPosts: AdminPost[] = buildDemoAdminPosts(buildDemoEvents());
+  private adminPosts: AdminPost[] = buildDemoAdminPosts(this.events);
   private templates: PostTemplateInfo[] = [...demoTemplates];
-  private karaoke: KaraokeAdminEntry[] = buildDemoKaraoke().map((entry) => {
-    const event = this.events.find((candidate) => candidate.eventKind === "karaoke" && candidate.isLive)
-      ?? this.events.find((candidate) => candidate.eventKind === "karaoke");
-    return { ...entry, postId: event ? this.events.indexOf(event) + 1 : null, eventSlug: event?.slug ?? null, eventTitle: event?.title.full ?? null };
-  });
+  private karaoke: KaraokeAdminEntry[];
+
   private publicThemes: Record<string, string> = Object.fromEntries(
     Object.entries(PAGE_THEMES).map(([pageId, page]) => [pageId, page.defaultTheme]),
   );
@@ -141,6 +138,30 @@ export class DemoDataProvider implements DataProvider {
   private tandemReviews: Record<string, TandemMatch["review"]> = {};
   private tandemDuplicateDecisions: Record<string, { decision: "ignore" | "different"; note: string }> = {};
   private nextId = 1000;
+
+  constructor({ seedTutors = true } = {}) {
+    const karaoke = this.events.find(event => event.eventKind === "karaoke" && event.isLive);
+    this.karaoke = karaoke ? buildDemoKaraoke(this.isPerformingNow(karaoke.slug)).map(entry => ({
+      ...entry, postId: this.events.indexOf(karaoke) + 1, eventSlug: karaoke.slug, eventTitle: karaoke.title.full,
+    })) : [];
+
+    if (seedTutors) {
+      const [first, second] = this.cafeDates();
+      const seed = (date: TutorDate, languages: string[], confirmed: number) => {
+        this.tutors.set(date.slug, languages.map((language, index) => ({
+          id: this.nextId++, language, email: `table-${index + 1}@example.org`, confirmed: index < confirmed,
+        })));
+      };
+      if (first) seed(first, ["Polish", "Italian", "Japanese", "English", "Arabic"], 4);
+      if (second) seed(second, ["French", "German"], 2);
+    }
+  }
+
+  private isPerformingNow(slug: string | null) {
+    const event = this.events.find(item => item.slug === slug);
+    const now = Date.now();
+    return !!event?.startsAt && !!event.endsAt && Date.parse(event.startsAt) <= now && now < Date.parse(event.endsAt);
+  }
 
   private require(capability: Capability) {
     this.refreshCapabilities();
@@ -479,8 +500,9 @@ export class DemoDataProvider implements DataProvider {
 
   async confirmTutor(slug: string, id: number, confirmed: boolean) {
     this.require("cafe_tutors");
-    const tutor = this.cafeDates().find(item => item.slug === slug)?.tutors.find(t => t.id === id);
-    if (!tutor || (confirmed && !(await this.tutorSummary(slug)).open)) throw new DemoError("closed", "Unavailable.", 409);
+    const date = this.cafeDates().find(item => item.slug === slug);
+    const tutor = date?.tutors.find(t => t.id === id);
+    if (!date || !tutor || (confirmed && !tutor.confirmed && date.tutors.filter(t => t.confirmed).length >= date.limit)) throw new DemoError("closed", "Unavailable.", 409);
     tutor.confirmed = confirmed;
   }
 
@@ -1042,7 +1064,7 @@ export class DemoDataProvider implements DataProvider {
       restore: ["cancelled", "rejected"], performing: ["approved"],
       complete: ["performing", "approved"],
     };
-    if (!sources[action].includes(entry.status)) {
+    if (!sources[action].includes(entry.status) || (action === "performing" && !this.isPerformingNow(entry.eventSlug))) {
       throw new DemoError("invalid_transition", "This karaoke action is not allowed.", 409);
     }
 

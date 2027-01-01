@@ -1,12 +1,13 @@
 import { berlinDay } from "../utils/datetime";
 import { useEffect, useRef, useState } from "react";
 import type { CSSProperties } from "react";
-import { Link, useSearchParams } from "react-router-dom";
+import { useSearchParams } from "react-router-dom";
 
 import type { PublicPost } from "../api/types";
-import { EventCard, EventDate, EventMarker, EventPaymentNotice, EventTitle } from "../components/events";
+import { EventCard, EventDate, EventLink, EventMarker, EventPaymentNotice, EventTitle } from "../components/events";
 import { EmptyState, ErrorState, Loading } from "../components/ui";
 import { downloadEventIcs } from "../utils/ics";
+import { localizeDemoEvent } from "../data/fixtures";
 import { useData } from "../data/DataProviderContext";
 import { getEventKind } from "../domain/eventKinds";
 import { usePublicTheme } from "../features/themes/usePublicTheme";
@@ -74,7 +75,7 @@ function DayDialog({ cell, locale, onClose }: { cell: DayCell; locale: string; o
     <div className="dialog-backdrop" onClick={onClose}>
       <section ref={dialogRef} className="dialog calendar-day-dialog" role="dialog" aria-modal="true" aria-labelledby="calendar-day-title" onClick={(event) => event.stopPropagation()} onKeyDown={(event) => { if (event.key === "Escape") onClose(); }}>
         <div className="dialog-title-row"><h2 id="calendar-day-title">{new Intl.DateTimeFormat(locale, { weekday: "long", day: "numeric", month: "long", year: "numeric" }).format(cell.date)}</h2><button ref={closeRef} type="button" className="btn btn-ghost btn-sm" onClick={onClose} aria-label={de ? "Schließen" : "Close"}>x</button></div>
-        {cell.events.map((event) => <div className="calendar-dialog-event" key={event.slug}><EventCard event={event} locale={locale} compact />{event.summary ? <p>{event.summary}</p> : null}<Link to={`/events/${event.slug}`}>{de ? "Eventdetails öffnen" : "Open event details"}</Link></div>)}
+        {cell.events.map((event) => <div className="calendar-dialog-event" key={event.slug}><EventCard event={event} locale={locale} compact />{event.summary ? <p>{event.summary}</p> : null}<EventLink to={`/events/${event.slug}`}>{de ? "Eventdetails öffnen" : "Open event details"}</EventLink></div>)}
       </section>
     </div>
   );
@@ -132,7 +133,7 @@ function MonthGrid({ year, month, events, locale, minimal = false }: { year: num
               {cell.events.slice(0, 2).map((event) => {
                 return (
                   <span key={event.slug}>
-                    <Link to={`/events/${event.slug}`} className="cal-chip" data-type={filterTypeOf(event) ?? undefined}>{event.title.full}</Link>
+                    <EventLink to={`/events/${event.slug}`} className="cal-chip" data-type={filterTypeOf(event) ?? undefined}>{event.title.full}</EventLink>
                     {event.startsAt ? (
                       <button type="button" className="cal-save" title={locale === "de" ? "Im Kalender speichern" : "Save to calendar"} onClick={() => downloadEventIcs(event)}>
                         <i className="bi bi-calendar-plus" aria-hidden="true" /> {locale === "de" ? "Speichern" : "Save"}
@@ -159,14 +160,14 @@ function Agenda({ events, locale }: { events: PublicPost[]; locale: string }) {
 function Timeline({ events, locale }: { events: PublicPost[]; locale: string }) {
   if (!events.length) return <EmptyState>{locale === "de" ? "Keine Events in diesem Monat." : "No events this month."}</EmptyState>;
   const de = locale === "de";
-  return <div className="timeline-weeks">{groupEventsByWeek(events).map((group) => <section className="timeline-week" key={dateKey(group.start)}><h2>{de ? "Woche ab" : "Week of"} {new Intl.DateTimeFormat(locale, { day: "numeric", month: "long" }).format(group.start)}</h2><div className="timeline-list">{group.events.map((event) => <article key={event.slug} className="timeline-item"><EventMarker eventKind={event.eventKind} />{event.startsAt ? <EventDate start={event.startsAt} end={event.endsAt} locale={locale} /> : null}<Link to={`/events/${event.slug}`}><EventTitle title={event.title} /></Link><p>{event.summary}</p>{event.registration ? <EventPaymentNotice registration={event.registration} locale={locale} /> : null}</article>)}</div></section>)}</div>;
+  return <div className="timeline-weeks">{groupEventsByWeek(events).map((group) => <section className="timeline-week" key={dateKey(group.start)}><h2>{de ? "Woche ab" : "Week of"} {new Intl.DateTimeFormat(locale, { day: "numeric", month: "long" }).format(group.start)}</h2><div className="timeline-list">{group.events.map((event) => <article key={event.slug} className="timeline-item"><EventMarker eventKind={event.eventKind} />{event.startsAt ? <EventDate start={event.startsAt} end={event.endsAt} locale={locale} /> : null}<EventLink to={`/events/${event.slug}`}><EventTitle title={event.title} /></EventLink><p>{event.summary}</p>{event.registration ? <EventPaymentNotice event={event} locale={locale} /> : null}</article>)}</div></section>)}</div>;
 }
 
 function Board({ events, locale }: { events: PublicPost[]; locale: string }) {
   if (!events.length) return <EmptyState>{locale === "de" ? "Keine Events in diesem Monat." : "No events this month."}</EmptyState>;
   return <div className="calendar-board">{events.map((event, index) => {
     const date = event.startsAt ? berlinDay(event.startsAt) : null;
-    return <article key={event.slug} className={`calendar-board-item board-tone-${index % 3}`}><Link className="calendar-board-link card-primary-link" to={`/events/${event.slug}`} aria-label={event.title.full}><div className="calendar-board-date">{date ? <><strong>{date.getDate()}</strong><span>{new Intl.DateTimeFormat(locale, { month: "short" }).format(date)}</span></> : null}</div><div><div className="event-card-type"><EventMarker eventKind={event.eventKind} />{event.eventKind ? getEventKind(event.eventKind)?.label[locale === "de" ? "de" : "en"] : null}</div><EventTitle title={event.title} /><p>{event.summary}</p>{event.registration ? <EventPaymentNotice registration={event.registration} locale={locale} /> : null}</div></Link></article>;
+    return <article key={event.slug} className={`calendar-board-item board-tone-${index % 3}`}><EventLink className="calendar-board-link card-primary-link" to={`/events/${event.slug}`} aria-label={event.title.full}><div className="calendar-board-date">{date ? <><strong>{date.getDate()}</strong><span>{new Intl.DateTimeFormat(locale, { month: "short" }).format(date)}</span></> : null}</div><div><div className="event-card-type"><EventMarker eventKind={event.eventKind} />{event.eventKind ? getEventKind(event.eventKind)?.label[locale === "de" ? "de" : "en"] : null}</div><EventTitle title={event.title} /><p>{event.summary}</p>{event.registration ? <EventPaymentNotice event={event} locale={locale} /> : null}</div></EventLink></article>;
   })}</div>;
 }
 
@@ -177,7 +178,7 @@ function CardList({ events, locale }: { events: PublicPost[]; locale: string }) 
 function EventTable({ events, locale }: { events: PublicPost[]; locale: string }) {
   const de = locale === "de";
   if (!events.length) return <EmptyState>{de ? "Keine Events in diesem Monat." : "No events this month."}</EmptyState>;
-  return <div className="table-wrap"><table className="data-table"><thead><tr><th>{de ? "Datum" : "Date"}</th><th>Event</th><th>{de ? "Typ" : "Type"}</th><th>{de ? "Anmeldung" : "Registration"}</th></tr></thead><tbody>{events.map((event) => <tr key={event.slug}><td>{event.startsAt ? <EventDate start={event.startsAt} locale={locale} /> : ""}</td><td><Link to={`/events/${event.slug}`}>{event.title.full}</Link></td><td>{event.eventKind ? getEventKind(event.eventKind)?.label[de ? "de" : "en"] : "-"}</td><td>{event.registration ? `${event.registration.placesRemaining}/${event.registration.capacity}` : "-"}</td></tr>)}</tbody></table></div>;
+  return <div className="table-wrap"><table className="data-table"><thead><tr><th>{de ? "Datum" : "Date"}</th><th>Event</th><th>{de ? "Typ" : "Type"}</th><th>{de ? "Anmeldung" : "Registration"}</th></tr></thead><tbody>{events.map((event) => <tr key={event.slug}><td>{event.startsAt ? <EventDate start={event.startsAt} locale={locale} /> : ""}</td><td><EventLink to={`/events/${event.slug}`}>{event.title.full}</EventLink></td><td>{event.eventKind ? getEventKind(event.eventKind)?.label[de ? "de" : "en"] : "-"}</td><td>{event.registration ? `${event.registration.placesRemaining}/${event.registration.capacity}` : "-"}</td></tr>)}</tbody></table></div>;
 }
 
 export function CalendarPage() {
@@ -197,19 +198,29 @@ export function CalendarPage() {
     setSearchParams(params);
   };
   const shift = (delta: number) => jump(new Date(cursor.year, cursor.month - 1 + delta, 1));
-  const events = calendar.data?.events ?? [];
+  const source = calendar.data?.events ?? [];
+  const events = data.isDemo ? source.map(event => localizeDemoEvent(event, locale)) : source;
   const de = locale === "de";
-  const [activeFilters, setActiveFilters] = useState<string[]>([]);
-  useEffect(() => setActiveFilters([]), [cursor.year, cursor.month]);
-  const filters = Array.from(new Set(events.map(event => event.eventKind ?? "other"))).map(kind => {
-    const label = getEventKind(kind)?.label;
-    const fallback = kind.replaceAll("_", " ");
-    return CAL_FILTERS.find(filter => filter.kinds.includes(kind)) ?? {
-      key: kind, dot: "#55622e", label: label?.en ?? fallback, labelDe: label?.de ?? (kind === "other" ? "Sonstiges" : fallback),
+  const activeFilters = [...new Set(searchParams.getAll("filter"))].filter(key =>
+    key === "other" || CAL_FILTERS.some(filter => filter.key === key) || getEventKind(key)?.id === key,
+  );
+  // Keep the selected controls available even when a month has no matches.
+  const keys = new Set([...events.map(event => filterTypeOf(event) ?? "other"), ...activeFilters]);
+  const filters = Array.from(keys, key => {
+    const label = getEventKind(key)?.label;
+    const fallback = key.replaceAll("_", " ");
+    return CAL_FILTERS.find(filter => filter.key === key) ?? {
+      key, dot: "#55622e", label: label?.en ?? fallback, labelDe: label?.de ?? (key === "other" ? "Sonstiges" : fallback),
     };
   });
+  const setActiveFilters = (keys: string[]) => {
+    const params = new URLSearchParams(searchParams);
+    params.delete("filter");
+    for (const key of keys) params.append("filter", key);
+    setSearchParams(params, { replace: true });
+  };
   const toggleFilter = (key: string) => {
-    setActiveFilters((current) => current.includes(key) ? current.filter((k) => k !== key) : [...current, key]);
+    setActiveFilters(activeFilters.includes(key) ? activeFilters.filter(k => k !== key) : [...activeFilters, key]);
   };
   const [phone, setPhone] = useState(() => window.matchMedia("(max-width: 560px)").matches);
   const [dropOpen, setDropOpen] = useState(false);

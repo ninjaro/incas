@@ -85,6 +85,10 @@ a {
   outline: none;
 }
 
+.shell-main [id] {
+  scroll-margin-top: calc(var(--header-height, 68px) + 1rem);
+}
+
 .skip-link {
   position: fixed;
   top: 0.75rem;

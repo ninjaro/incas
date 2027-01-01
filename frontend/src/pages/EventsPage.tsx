@@ -7,6 +7,7 @@ import { EventRegistrationForm } from "../features/registration/EventRegistratio
 import { acceptsApplications, registrationLink } from "../domain/registration";
 import { ErrorState, Loading } from "../components/ui";
 import type { Locale, PublicPost } from "../api/types";
+import { localizeDemoEvent } from "../data/fixtures";
 import { useData } from "../data/DataProviderContext";
 import { useAsync } from "../hooks/useAsync";
 import { useLocale } from "../i18n/LocaleContext";
@@ -415,7 +416,7 @@ export function EventsPage() {
     const real = archived
       .filter((event) => event.eventKind === fmt.kind)
       .slice(0, 4)
-      .map((event) => pastRowFrom(event, locale));
+      .map((event) => pastRowFrom(data.isDemo ? localizeDemoEvent(event, locale) : event, locale));
     return real.length || !data.isDemo ? real : staticPast(fmt.key, locale);
   };
 

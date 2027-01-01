@@ -77,7 +77,7 @@ export function EventRegistrationForm({ event, letter }: { event: PublicPost; le
         <div><p className="page-kicker">{de ? "Teilnehmen" : "Join"}</p><h2 id="event-registration-title">{de ? "Für dieses Event anmelden" : "Register for this event"}</h2></div>
         <EventAvailability registration={registration} locale={locale} />
       </div>
-      <EventPaymentNotice registration={registration} locale={locale} />
+      <EventPaymentNotice event={event} locale={locale} />
       {["breakfast", "trip"].includes(event.eventKind ?? "") && <p>{de ? "Die Plätze werden in der Reihenfolge der Anmeldung vergeben." : "Places are allocated in registration order."}</p>}
       {registration.availability === "waiting_list" ? <p className="notice notice-info">{de ? "Die Plätze sind reserviert. Neue Anmeldungen kommen auf die Warteliste." : "All places are reserved. New registrations join the waiting list."}</p> : null}
       {formErrors.errors.form ? <p ref={formErrors.alertRef} className="notice notice-bad" role="alert" tabIndex={-1}>{formErrors.errors.form}</p> : null}

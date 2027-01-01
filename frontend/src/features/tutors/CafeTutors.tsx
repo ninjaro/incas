@@ -10,11 +10,28 @@ import { useAsync } from "../../hooks/useAsync";
 import { useLocale } from "../../i18n/LocaleContext";
 import { whenLabel } from "../../pages/eventFormats";
 
-// These marks describe a language table, never the nationality of a tutor.
+// Group by language, not flag: several languages can share a country or a pennant.
+const aliases = new Map<string, string>();
+for (const [language, ...names] of [
+  ["polish", "polnisch", "polski", "pl-pl"],
+  ["italian", "italienisch", "italiano", "it-it"],
+  ["japanese", "japanisch", "日本語", "ja-jp"],
+  ["english", "englisch", "en-us", "en-gb"],
+  ["german", "deutsch", "de-de"],
+  ["french", "französisch", "français", "fr-fr"],
+  ["dutch", "niederländisch", "nederlands", "nl-nl"],
+  ["arabic", "arabisch", "العربية"],
+]) {
+  for (const name of names) aliases.set(name, language);
+}
+
+function languageKey(label: string) {
+  const name = label.normalize().trim().replace(/\s+/gu, " ").toLowerCase();
+  return aliases.get(name) ?? name;
+}
+
 const flags = new Map([
-  ["polish", "pl"], ["polnisch", "pl"], ["polski", "pl"], ["pl-pl", "pl"],
-  ["italian", "it"], ["italienisch", "it"], ["italiano", "it"], ["it-it", "it"],
-  ["japanese", "jp"], ["japanisch", "jp"], ["日本語", "jp"], ["ja-jp", "jp"],
+  ["polish", "pl"], ["italian", "it"], ["japanese", "jp"],
   ["de-de", "de"], ["fr-fr", "fr"], ["nl-nl", "nl"],
 ]);
 
@@ -22,8 +39,8 @@ export function LanguageHarbour({ languages, de }: { languages: string[]; de: bo
   const { dark } = useColorScheme();
   const tables = new Map<string, string>();
   for (const raw of languages) {
-    const label = raw.normalize().trim().replace(/\s+/gu, " ");
-    const key = label.toLowerCase();
+    const label = raw.trim();
+    const key = languageKey(label);
     if (label && !tables.has(key)) tables.set(key, label);
   }
   if (!tables.size) return null;
@@ -36,7 +53,7 @@ export function LanguageHarbour({ languages, de }: { languages: string[]; de: bo
           <li key={key}>
             <span className="harbour-boat" aria-hidden="true">
               <img src={dark ? nightBoat : dayBoat} alt="" width="96" height="96" loading="lazy" />
-              <span className="harbour-flag" data-flag={flags.get(key) ?? "pennant"} />
+              <span className="harbour-flag" data-flag={flags.get(label.toLowerCase()) ?? flags.get(key) ?? "pennant"} />
             </span>
             <bdi>{label}</bdi>
           </li>
@@ -104,8 +121,8 @@ export function TutorPanel() {
       {error && <p role="alert">{de ? "Änderung fehlgeschlagen." : "Change failed."}</p>}
       {dates.data?.map(date => {
         const confirmed = date.tutors.filter(t => t.confirmed);
-        const languages = new Set(confirmed.map(t => t.language.toLowerCase()));
-        const priority = (t: typeof date.tutors[number]) => t.confirmed ? 0 : languages.has(t.language.toLowerCase()) ? 2 : 1;
+        const languages = new Set(confirmed.map(t => languageKey(t.language)));
+        const priority = (t: typeof date.tutors[number]) => t.confirmed ? 0 : languages.has(languageKey(t.language)) ? 2 : 1;
         return <section className="card" key={date.slug}>
           <h2>{whenLabel(date.startsAt, locale)} · {confirmed.length}/{date.limit}</h2>
           {[...date.tutors].sort((a, b) => priority(a) - priority(b)).map(t => (
