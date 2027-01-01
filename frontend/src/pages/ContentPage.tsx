@@ -1,9 +1,10 @@
 import { CafeTutors } from "../features/tutors/CafeTutors";
 import { sortEvents, whenLabel } from "./eventFormats";
-import { useCallback, useEffect, type CSSProperties, type MouseEvent } from "react";
-import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
+import { useEffect, type CSSProperties } from "react";
+import { Link, useLocation, useParams } from "react-router-dom";
 
 import type { ContentPageResponse, ContentSection } from "../api/types";
+import { AuthoredContent } from "../components/AuthoredContent";
 import { Loading } from "../components/ui";
 import { useData } from "../data/DataProviderContext";
 import { useAsync } from "../hooks/useAsync";
@@ -11,31 +12,6 @@ import { useLocale, useT } from "../i18n/LocaleContext";
 import { assetUrl } from "../utils/assets";
 import { SuggestEventForm } from "./SuggestEventPage";
 import { TandemEmbeddedForm } from "./TandemFormPage";
-
-// In-body content is authored against legacy absolute paths (e.g. `/events`).
-// Keep clicks inside React and translate paths whose canonical route changed.
-// This map translates legacy paths that changed shape in the new app; every
-// other internal path (offers, about, suggest-event, ...) is already a
-// valid app route and passes through unchanged.
-const LEGACY_PATH_MAP: Record<string, string> = {
-  "/events": "/calendar",
-  "/contacts": "/contact",
-  "/contact-form": "/contact?form=general",
-  "/language-tandem": "/tandem",
-};
-
-function isInternalPath(href: string): boolean {
-  // A single leading "/" is an internal, same-origin path. "//host/..." is
-  // protocol-relative (external); "#..." is a same-page fragment.
-  return href.startsWith("/") && !href.startsWith("//");
-}
-
-function mapLegacyHref(href: string): string {
-  const match = href.match(/^([^?#]*)([?#].*)?$/);
-  const path = match?.[1] ?? href;
-  const rest = match?.[2] ?? "";
-  return (LEGACY_PATH_MAP[path] ?? path) + rest;
-}
 
 export function isNotFoundError(error: unknown): boolean {
   if (!error || typeof error !== "object") return false;
@@ -64,9 +40,10 @@ function NextOccurrence({ kind }: { kind: string }) {
 }
 
 export function ContentArticle({ page }: { page: ContentPageResponse }) {
-  const { site } = useLocale();
+  const { site, locale } = useLocale();
   const kind = page.section === "offers" && site?.offers.pages.find(offer => offer.to === "/offers/" + page.slug)?.eventKind;
-  const navigate = useNavigate();
+  const leadWithDate = kind === "cafe_lingua" || kind === "breakfast";
+  const de = locale === "de";
   const { hash } = useLocation();
 
   // Deep links such as /privacy#tandem (used by the per-form privacy notices)
@@ -78,35 +55,6 @@ export function ContentArticle({ page }: { page: ContentPageResponse }) {
     if (target) target.scrollIntoView({ behavior: "smooth", block: "start" });
   }, [hash, page.bodyHtml]);
 
-  // Delegated click handler: intercept clicks on internal in-body links and
-  // route them through react-router instead of letting the browser load the
-  // legacy Jinja page. External links, mailto:/tel:, pure fragment links,
-  // target="_blank" links, and modified clicks (new tab/window) are left
-  // alone so they behave normally.
-  const handleContentClick = useCallback(
-    (event: MouseEvent<HTMLDivElement>) => {
-      if (event.defaultPrevented || event.button !== 0) return;
-      if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-      const anchor = (event.target as HTMLElement).closest?.("a");
-      if (!anchor) return;
-      if (anchor.target === "_blank") return;
-      const href = anchor.getAttribute("href");
-      if (!href) return;
-      if (href.startsWith("#") && href.length > 1) {
-        const target = document.getElementById(decodeURIComponent(href.slice(1)));
-        if (target) {
-          event.preventDefault();
-          target.scrollIntoView({ behavior: "smooth", block: "start" });
-        }
-        return;
-      }
-      if (!isInternalPath(href)) return;
-      event.preventDefault();
-      navigate(mapLegacyHref(href));
-    },
-    [navigate],
-  );
-
   const imageUrl = assetUrl(page.image);
   const imageStyle = {
     aspectRatio: page.imageAspectRatio ?? undefined,
@@ -115,6 +63,7 @@ export function ContentArticle({ page }: { page: ContentPageResponse }) {
   return (
     <article className="content-page">
       <h1 className="content-page-title">{page.title}</h1>
+      {leadWithDate && <NextOccurrence kind={kind} />}
       {imageUrl ? (
         <img
           className="content-page-image"
@@ -130,18 +79,17 @@ export function ContentArticle({ page }: { page: ContentPageResponse }) {
           }}
         />
       ) : null}
-      <div
-        className="site-content"
-        onClick={handleContentClick}
-        dangerouslySetInnerHTML={{ __html: page.bodyHtml }}
-      />
-      {kind && <NextOccurrence kind={kind} />}
+      <AuthoredContent html={page.bodyHtml} />
+      {kind && !leadWithDate && <NextOccurrence kind={kind} />}
       {page.form ? (
         <section id="page-form" className="embedded-page-form" aria-label={`${page.title} form`}>
           {page.form.type === "suggest_event" ? (
-            <SuggestEventForm
-              initialKind={page.form.preset?.kind === "breakfast" ? "breakfast" : "country_evening"}
-            />
+            <>
+              <h2>{page.form.preset?.kind === "breakfast"
+                ? (de ? "Ein Frühstück vorschlagen" : "Suggest a breakfast")
+                : (de ? "Einen Länderabend vorschlagen" : "Suggest a Country Evening")}</h2>
+              <SuggestEventForm initialKind={page.form.preset?.kind === "breakfast" ? "breakfast" : "country_evening"} />
+            </>
           ) : (
             <TandemEmbeddedForm />
           )}

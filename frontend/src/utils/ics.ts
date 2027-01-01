@@ -1,23 +1,28 @@
 import type { PublicPost } from "../api/types";
 
-/* Save-to-calendar per the design system reference (save-to-calendar.js):
-   a proper VCALENDAR/VEVENT with TZID Europe/Berlin, built from real event
-   data instead of the prototype's static table. */
-
 function escapeIcs(text: string): string {
   return String(text)
     .replace(/\\/g, "\\\\")
     .replace(/;/g, "\\;")
     .replace(/,/g, "\\,")
-    .replace(/\n/g, "\\n");
+    .replace(/\r\n?|\n/g, "\\n");
 }
 
-function icsLocal(date: Date): string {
-  const pad = (value: number) => String(value).padStart(2, "0");
-  return (
-    `${date.getFullYear()}${pad(date.getMonth() + 1)}${pad(date.getDate())}` +
-    `T${pad(date.getHours())}${pad(date.getMinutes())}00`
-  );
+// Export the instant, not the clock shown in the viewer's time zone.
+function icsUtc(date: Date): string {
+  return date.toISOString().replace(/[-:]/g, "").replace(/\.\d{3}Z$/, "Z");
+}
+
+function eventLocation(event: PublicPost) {
+  if (event.eventKind === "trip" && event.meetingPoint.trim()) return event.meetingPoint.trim();
+  const parts = [event.venue, event.address, event.city].flatMap(value => value.split(","));
+  const seen = new Set<string>();
+  return parts.map(part => part.trim()).filter(part => {
+    const key = part.toLowerCase();
+    if (!key || seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  }).join(", ");
 }
 
 export function downloadEventIcs(event: PublicPost): void {
@@ -27,25 +32,23 @@ export function downloadEventIcs(event: PublicPost): void {
     ? new Date(event.endsAt)
     : new Date(start.getTime() + 2 * 60 * 60 * 1000);
 
-  const stamp = new Date()
-    .toISOString()
-    .replace(/[-:]/g, "")
-    .replace(/\.\d{3}Z$/, "Z");
-
+  if (!Number.isFinite(start.valueOf()) || !Number.isFinite(end.valueOf())) return;
+  const location = eventLocation(event);
   const lines = [
     "BEGIN:VCALENDAR",
     "VERSION:2.0",
     "PRODID:-//INCAS//Events//EN",
     "BEGIN:VEVENT",
     `UID:${event.slug}@incas-aachen`,
-    `DTSTAMP:${stamp}`,
-    `DTSTART;TZID=Europe/Berlin:${icsLocal(start)}`,
-    `DTEND;TZID=Europe/Berlin:${icsLocal(end)}`,
+    `DTSTAMP:${icsUtc(new Date())}`,
+    `DTSTART:${icsUtc(start)}`,
+    `DTEND:${icsUtc(end)}`,
     `SUMMARY:${escapeIcs(event.title.full)}`,
     `DESCRIPTION:${escapeIcs(event.summary || "")}`,
-    ...(event.venue ? [`LOCATION:${escapeIcs(event.venue)}`] : []),
+    ...(location ? [`LOCATION:${escapeIcs(location)}`] : []),
     "END:VEVENT",
     "END:VCALENDAR",
+    "",
   ];
 
   const blob = new Blob([lines.join("\r\n")], { type: "text/calendar;charset=utf-8" });

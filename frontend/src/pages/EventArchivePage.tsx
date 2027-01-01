@@ -4,6 +4,7 @@ import { useEffect, useMemo } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 
 import type { Locale, PublicPost } from "../api/types";
+import { localizeDemoEvent } from "../data/fixtures";
 import { useData } from "../data/DataProviderContext";
 import { useAsync } from "../hooks/useAsync";
 import { useLocale } from "../i18n/LocaleContext";
@@ -72,13 +73,10 @@ export function EventArchivePage() {
     window.scrollTo({ top: 0 });
   }, [fmt.key]);
 
-  useEffect(() => {
-    document.title = `INCAS · ${fmt.title}`;
-  }, [fmt.title]);
-
   const events = useMemo(() => sortEvents(posts.data?.events ?? []), [posts.data]);
   const next = nextEventFor(fmt, events);
-  const rows = rowsFor(fmt, posts.data?.archivedEvents ?? [], locale, data.isDemo);
+  const archived = posts.data?.archivedEvents ?? [];
+  const rows = rowsFor(fmt, data.isDemo ? archived.map(event => localizeDemoEvent(event, locale)) : archived, locale, data.isDemo);
   const badge = badgeParts(next?.startsAt ?? null, locale);
   const blurb = archiveBlurb(fmt.key, locale) ?? fmt.desc;
 

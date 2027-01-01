@@ -656,7 +656,7 @@ def create_breakfast_event(event_date, theme_title, description):
         registration_price_cents=defaults["priceCents"],
         registration_is_deposit=defaults["isDeposit"],
         registration_mode="queue",
-        deposit_explanation="The €2 deposit is returned after participation.",
+        deposit_explanation="The €2 deposit is returned on arrival.",
         duration_minutes=kind["defaultDurationMinutes"],
         venue="Humboldt-Haus",
         address="Pontstraße 41",

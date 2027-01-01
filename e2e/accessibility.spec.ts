@@ -64,7 +64,9 @@ for (const width of [390, 560, 561, 1200]) test(`public grid dates, filters and 
   if (width <= 560) await page.locator(".cal-drop-toggle").click();
   await page.locator(".cal-filter:not(.is-all)").first().click();
   if (width <= 560) await page.keyboard.press("Escape");
-  expect(await grid.locator(".has-events").count()).toBeLessThan(count);
+  await expect.poll(() => grid.locator(".has-events").count()).toBeLessThan(count);
+  const filtered = await grid.locator(".has-events").count();
+  expect(filtered).toBeGreaterThan(0);
   await eventDay.focus();
   await page.keyboard.press("Enter");
   await expect(page.getByRole("dialog")).toBeVisible();
@@ -75,6 +77,10 @@ for (const width of [390, 560, 561, 1200]) test(`public grid dates, filters and 
   await expect(page).toHaveURL(/month=2099-/);
   await expect(grid.locator(".has-events")).toHaveCount(0);
   await page.getByRole("button", { name: "Today" }).click();
+  await expect(grid.locator(".has-events")).toHaveCount(filtered);
+  if (width <= 560) await page.locator(".cal-drop-toggle").click();
+  await expect(page.locator(".cal-filter:not(.is-all)").first()).toHaveAttribute("aria-pressed", "true");
+  await page.getByRole("button", { name: "Everything" }).click();
   await expect(grid.locator(".has-events")).toHaveCount(count);
 });
 

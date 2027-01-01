@@ -109,7 +109,7 @@ describe("ContentPage", () => {
     );
 
     const link = await screen.findByRole("link", { name: /event calendar/i });
-    expect(link).toHaveAttribute("href", "/events");
+    expect(link).toHaveAttribute("href", "/calendar");
 
     await user.click(link);
 
@@ -135,7 +135,7 @@ describe("ContentPage", () => {
     );
 
     const link = await screen.findByRole("link", { name: /contact us/i });
-    expect(link).toHaveAttribute("href", "/contact-form");
+    expect(link).toHaveAttribute("href", "/contact?form=general");
     await user.click(link);
     expect(await screen.findByText("General contact route reached")).toBeInTheDocument();
   });

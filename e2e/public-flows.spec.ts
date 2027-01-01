@@ -281,9 +281,10 @@ test("Café Lingua visits stay open and only confirmed languages appear on the o
   await page.getByRole("button", { name: "Offer to tutor" }).click();
   await expect(page.getByText(/contact you by email/)).toBeVisible();
   await page.goto("/#/admin/cafe-tutors");
-  await page.getByRole("button", { name: "Confirm", exact: true }).click();
-  await expect(page.getByRole("button", { name: "Undo confirmation" })).toBeVisible();
+  const applicant = page.locator(".admin-content p").filter({ hasText: "dutch@example.org" });
+  await applicant.getByRole("button", { name: "Confirm", exact: true }).click();
+  await expect(applicant.getByRole("button", { name: "Undo confirmation" })).toBeVisible();
   await page.goto("/#/offers/cafe-lingua");
-  await expect(page.locator(".language-harbour")).toHaveText("Dutch");
+  await expect(page.locator(".language-harbour li")).toHaveText(["Polish", "Italian", "Japanese", "English", "Dutch"]);
   await expect(page.getByText("dutch@example.org")).toHaveCount(0);
 });

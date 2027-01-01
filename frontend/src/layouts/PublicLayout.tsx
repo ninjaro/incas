@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { NavLink, Outlet, useLocation, useNavigationType } from "react-router-dom";
 
 import type { Locale, SiteNavItem } from "../api/types";
@@ -156,7 +156,34 @@ export function PublicLayout() {
   const linkNavigationPendingRef = useRef(false);
   const location = useLocation();
   const navigationType = useNavigationType();
+  const lastPath = useRef(location.pathname);
   const routePathKey = `path:${location.pathname}${location.search}`;
+
+  useLayoutEffect(() => {
+    const nav = navRef.current;
+    const main = mainRef.current;
+    if (!nav || !main) return;
+    const measure = () => main.style.setProperty("--header-height", `${nav.offsetHeight}px`);
+    measure();
+    if (typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(measure);
+    observer.observe(nav);
+    return () => observer.disconnect();
+  }, []);
+
+  useLayoutEffect(() => {
+    const main = mainRef.current;
+    if (!main) return;
+    // The page heading can arrive after a data or locale request finishes.
+    const updateTitle = () => {
+      const title = main.querySelector("h1")?.textContent?.trim().replace(/\s+/g, " ");
+      document.title = title ? `INCAS · ${title}` : "INCAS Aachen";
+    };
+    updateTitle();
+    const observer = new MutationObserver(updateTitle);
+    observer.observe(main, { childList: true, characterData: true, subtree: true });
+    return () => observer.disconnect();
+  }, [location.pathname, locale]);
 
   useEffect(() => {
     const previous = window.history.scrollRestoration;
@@ -232,6 +259,12 @@ export function PublicLayout() {
   }, [openGroup, mobileOpen]);
 
   useEffect(() => {
+    const samePage = lastPath.current === location.pathname;
+    lastPath.current = location.pathname;
+    if (samePage && navigationType === "REPLACE" && !location.hash) {
+      linkNavigationPendingRef.current = false;
+      return;
+    }
     let frame = 0;
     let attempts = 0;
     const finishRestoration = () => {
@@ -274,7 +307,7 @@ export function PublicLayout() {
     return () => {
       window.cancelAnimationFrame(frame);
     };
-  }, [location.hash, location.key, navigationType, routePathKey]);
+  }, [location.hash, location.key, location.pathname, navigationType, routePathKey]);
 
   const closeGroup = () => {
     setOpenGroup(null);

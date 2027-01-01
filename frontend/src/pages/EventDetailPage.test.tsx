@@ -1,6 +1,7 @@
 import "@testing-library/jest-dom/vitest";
 
 import { cleanup, render, screen } from "@testing-library/react";
+import { MemoryRouter } from "react-router-dom";
 import { afterEach, describe, expect, it } from "vitest";
 
 import { EventDescription } from "./EventDetailPage";
@@ -17,7 +18,7 @@ describe("EventDescription", () => {
   });
 
   it("renders server-sanitized authored body HTML", () => {
-    render(<EventDescription bodyHtml="<h2>Programme</h2><p>Welcome</p>" summary="Fallback" />);
+    render(<MemoryRouter><EventDescription bodyHtml="<h2>Programme</h2><p>Welcome</p>" summary="Fallback" /></MemoryRouter>);
 
     expect(screen.getByRole("heading", { name: "Programme" })).toBeInTheDocument();
     expect(screen.queryByText("Fallback")).toBeNull();

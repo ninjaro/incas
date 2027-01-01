@@ -117,6 +117,14 @@ def _serialize_registration(item, status_counts=None):
     else:
         availability = "waiting_list"
 
+    explanation = item.deposit_explanation or ""
+    if item.registration_is_deposit and not explanation:
+        explanation = (
+            "The deposit is returned on arrival."
+            if item.event_kind == "breakfast"
+            else "This refundable deposit is returned after participation."
+        )
+
     return {
         "hasQueue": True,
         "availability": availability,
@@ -130,8 +138,7 @@ def _serialize_registration(item, status_counts=None):
         "priceCents": item.registration_price_cents,
         "currency": "EUR",
         "isDeposit": bool(item.registration_is_deposit),
-        "depositExplanation": item.deposit_explanation
-        or ("This refundable deposit is returned after participation." if item.registration_is_deposit else ""),
+        "depositExplanation": explanation,
     }
 
 
