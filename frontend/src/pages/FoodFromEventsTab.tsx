@@ -278,6 +278,7 @@ export function FoodFromEvents() {
 
   return (
     <section aria-label={de ? "Essen von Events" : "Food from events"}>
+      <h1>{de ? "Rezeptbuch · Experimentell" : "Recipe book · Experimental"}</h1>
       <p className="events-note">
         {de
           ? "Jedes Gericht, das bei einem Event gekocht wurde, landet hier: angepinnt an sein Herkunftsland, mit Rezept, damit du es zu Hause nachkochen kannst. Tippe auf eine Nadel, um die Seite dieses Landes im Buch zu öffnen."

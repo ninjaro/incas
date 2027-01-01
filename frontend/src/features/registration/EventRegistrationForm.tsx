@@ -69,7 +69,7 @@ export function EventRegistrationForm({ event, letter }: { event: PublicPost; le
   };
 
   if (!acceptsApplications(event)) {
-    return <p className="notice notice-info">{de ? "Die Anmeldung ist geschlossen." : "Registration is closed."}</p>;
+    return <><EventPaymentNotice event={event} locale={locale} /><p className="notice notice-info">{de ? "Die Anmeldung ist geschlossen." : "Registration is closed."}</p></>;
   }
   return (
     <section className="event-registration" aria-labelledby="event-registration-title">

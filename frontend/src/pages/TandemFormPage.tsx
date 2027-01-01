@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from "react";
+import { useMemo, useRef, useState, type FormEvent } from "react";
 
 import type { FormOptions, TandemSubmission } from "../api/types";
 import { Field, Loading, PageHeader } from "../components/ui";
@@ -17,8 +17,21 @@ const EMPTY_FORM: TandemSubmission = {
   requestedNativeOnly: false, sameGenderOnly: false, comment: "",
 };
 
-function selectedValues(element: HTMLSelectElement) {
-  return Array.from(element.selectedOptions, (option) => option.value);
+function localizedOptions(options: FormOptions, locale: string) {
+  function names(entries: FormOptions["languages"], type: "language" | "region") {
+    const labels = new Intl.DisplayNames(locale, { type, fallback: "none" });
+    return entries.map(({ code, label }) => ({ code, label: labels.of(code) ?? label }))
+      .sort((a, b) => a.label.localeCompare(b.label, locale));
+  }
+  const levels = ["Einstieg", "Grundkenntnisse", "Mittelstufe", "Fortgeschritten", "Muttersprachliches Niveau"];
+  return {
+    ...options,
+    countries: names(options.countries, "region"),
+    languages: names(options.languages, "language"),
+    languageLevels: options.languageLevels.map(level => ({
+      ...level, label: locale === "de" ? levels[Number(level.value) - 1] ?? level.label : level.label,
+    })),
+  };
 }
 
 function ProfileFields({ form, setForm, errors, options, de, clearField }: FormSectionProps) {
@@ -62,33 +75,98 @@ function ProfileFields({ form, setForm, errors, options, de, clearField }: FormS
   );
 }
 
-function LanguageFields({ form, setForm, errors, options, de, clearField }: FormSectionProps) {
-  const setOffered = (languages: string[]) => {
-    clearField("offeredLanguages");
-    const levels = Object.fromEntries(Object.entries(form.offeredLanguageLevels).filter(([code]) => languages.includes(code)));
-    setForm({ ...form, offeredLanguages: languages, offeredLanguageLevels: levels });
-  };
+function LanguagePicker({ field, form, setForm, options, de, errors, clearField }: FormSectionProps & {
+  field: "offeredLanguages" | "requestedLanguages";
+}) {
+  const [query, setQuery] = useState("");
+  const [expanded, setExpanded] = useState(false);
+  const inputRef = useRef<HTMLInputElement>(null);
+  const resultsRef = useRef<HTMLDivElement>(null);
+  const offered = field === "offeredLanguages";
+  const selected = form[field];
+  const label = offered ? (de ? "Sprachen, die du anbietest" : "Languages you offer")
+    : (de ? "Sprachen, die du suchst" : "Languages you request");
+  const matches = options.languages.filter(({ code, label }) =>
+    !selected.includes(code) && (label + " " + code).toLowerCase().includes(query.trim().toLowerCase()));
+  function change(code: string) {
+    clearField(field);
+    const remove = selected.includes(code);
+    const languages = remove ? selected.filter(value => value !== code) : [...selected, code];
+    const levels = { ...form.offeredLanguageLevels };
+    if (remove && offered) {
+      delete levels[code];
+      clearField("offeredLanguageLevels." + code);
+    }
+    setForm({ ...form, [field]: languages, offeredLanguageLevels: levels });
+    inputRef.current?.focus();
+    setQuery("");
+    setExpanded(false);
+  }
   return (
-    <div className="form-section">
-      <div className="form-grid">
-        <Field label={de ? "Sprachen, die du anbietest" : "Languages you offer"} error={errors.offeredLanguages}>
-          <select name="offeredLanguages" multiple size={8} value={form.offeredLanguages} onChange={(event) => setOffered(selectedValues(event.target))}>
-            {options.languages.map((language) => <option key={language.code} value={language.code}>{language.label}</option>)}
-          </select>
+    <div className="language-picker" role="group" aria-label={label}>
+      <div className="language-search" onBlur={event => {
+        if (!event.currentTarget.contains(event.relatedTarget)) setExpanded(false);
+      }}>
+        <Field label={label} error={errors[field]}>
+          <input ref={inputRef} type="search" name={field} autoComplete="off" placeholder={de ? "Sprache suchen" : "Search languages"}
+            value={query} onFocus={() => setExpanded(true)} onClick={() => setExpanded(true)} onChange={event => { setExpanded(true); setQuery(event.target.value); }}
+            onKeyDown={event => {
+              if (event.key === "Escape") setExpanded(false);
+              if (event.key === "ArrowDown") {
+                event.preventDefault();
+                setExpanded(true);
+                requestAnimationFrame(() => resultsRef.current?.querySelector("button")?.focus());
+              }
+              if (event.key === "Enter" && !event.nativeEvent.isComposing) {
+                event.preventDefault();
+                if (matches.length === 1) change(matches[0].code);
+              }
+            }} />
         </Field>
-        <Field label={de ? "Sprachen, die du suchst" : "Languages you request"} error={errors.requestedLanguages}>
-          <select name="requestedLanguages" multiple size={8} value={form.requestedLanguages} onChange={(event) => { clearField("requestedLanguages"); setForm({ ...form, requestedLanguages: selectedValues(event.target) }); }}>
-            {options.languages.map((language) => <option key={language.code} value={language.code}>{language.label}</option>)}
-          </select>
-        </Field>
+        {expanded && <div className="language-results" ref={resultsRef} onKeyDown={event => {
+          const button = event.target as HTMLButtonElement;
+          if (event.key === "Escape") {
+            inputRef.current?.focus();
+            setExpanded(false);
+          } else if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+            event.preventDefault();
+            const next = event.key === "ArrowDown" ? button.nextElementSibling : button.previousElementSibling;
+            if (next instanceof HTMLElement) next.focus();
+            else if (event.key === "ArrowUp") inputRef.current?.focus();
+          }
+        }}>
+          {matches.map(({ code, label }) => <button tabIndex={-1} type="button" key={code} onMouseDown={event => event.preventDefault()} onClick={() => change(code)}>
+            <span aria-hidden="true">+ </span>{label}
+          </button>)}
+          {!matches.length && <span role="status">{de ? "Keine Treffer" : "No matches"}</span>}
+        </div>}
       </div>
-      {form.offeredLanguages.length ? <fieldset className="language-levels"><legend>{de ? "Dein Niveau" : "Your level"}</legend>{form.offeredLanguages.map((code) => {
-        const language = options.languages.find((entry) => entry.code === code)?.label ?? code;
-        const field = `offeredLanguageLevels.${code}`;
-        return <Field key={code} label={language} error={errors[field]}><select name={field} value={form.offeredLanguageLevels[code] ?? ""} onChange={(event) => { clearField(field); setForm({ ...form, offeredLanguageLevels: { ...form.offeredLanguageLevels, [code]: event.target.value } }); }}><option value="">-</option>{options.languageLevels.map((level) => <option key={level.value} value={level.value}>{level.label}</option>)}</select></Field>;
-      })}</fieldset> : null}
+      {selected.map(code => {
+        const language = options.languages.find(entry => entry.code === code)?.label ?? code;
+        const key = "offeredLanguageLevels." + code;
+        return <div key={code} className="language-selection">
+          {offered ? <Field label={language + (de ? " · Niveau" : " · Level")} error={errors[key]}>
+            <select name={key} value={form.offeredLanguageLevels[code] ?? ""} onChange={event => {
+              clearField(key);
+              setForm({ ...form, offeredLanguageLevels: { ...form.offeredLanguageLevels, [code]: event.target.value } });
+            }}>
+              <option value="">-</option>
+              {options.languageLevels.map(level => <option key={level.value} value={level.value}>{level.label}</option>)}
+            </select>
+          </Field> : <strong>{language}</strong>}
+          <button type="button" className="btn btn-ghost btn-sm" aria-label={de ? language + " entfernen" : "Remove " + language}
+            onClick={() => change(code)}>{de ? "Entfernen" : "Remove"}</button>
+        </div>;
+      })}
     </div>
   );
+}
+
+function LanguageFields(props: FormSectionProps) {
+  return <div className="form-grid form-section">
+    <LanguagePicker {...props} field="offeredLanguages" />
+    <LanguagePicker {...props} field="requestedLanguages" />
+  </div>;
 }
 
 function PreferenceFields({ form, setForm, errors, de, clearField }: Omit<FormSectionProps, "options">) {
@@ -122,9 +200,11 @@ function CompleteForm({ variant }: { variant: "steps" | "classic" }) {
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<string | null>(null);
 
+  // Localizing and sorting the full ISO dictionaries on each keystroke is expensive.
+  const options = useMemo(() => optionsState.data && localizedOptions(optionsState.data, locale), [optionsState.data, locale]);
   if (optionsState.loading) return <Loading />;
-  if (optionsState.error || !optionsState.data) return <p className="notice notice-bad">{de ? "Formularoptionen konnten nicht geladen werden." : "Form options could not be loaded."}</p>;
-  const props = { form, setForm, errors: formErrors.errors, options: optionsState.data, de, clearField: formErrors.clearField };
+  if (optionsState.error || !options) return <p className="notice notice-bad">{de ? "Formularoptionen konnten nicht geladen werden." : "Form options could not be loaded."}</p>;
+  const props = { form, setForm, errors: formErrors.errors, options, de, clearField: formErrors.clearField };
 
   const fieldStep = (field: string | null) => {
     if (!field) return step;
@@ -167,6 +247,13 @@ function CompleteForm({ variant }: { variant: "steps" | "classic" }) {
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
+    if (busy || (variant === "steps" && step !== 2)) return;
+    if ((event.nativeEvent as SubmitEvent).submitter?.getAttribute("name") !== "confirm") return;
+    const invalid = { ...validateStep(0), ...validateStep(1) };
+    if (Object.keys(invalid).length) {
+      formErrors.show(invalid, field => setStep(fieldStep(field)));
+      return;
+    }
     setBusy(true);
     formErrors.clear();
     try {
@@ -198,7 +285,7 @@ function CompleteForm({ variant }: { variant: "steps" | "classic" }) {
       ) : null}
       <div className="form-actions">
         {variant === "steps" && step > 0 ? <button type="button" className="btn btn-ghost" onClick={() => moveToStep(step - 1)}>{de ? "Zurück" : "Back"}</button> : null}
-        {variant === "steps" && step < 2 ? <button type="button" className="btn btn-primary" onClick={() => moveToStep(step + 1)}>{de ? "Weiter" : "Continue"}</button> : <button type="submit" className="btn btn-primary" disabled={busy}>{busy ? "..." : de ? "Anmeldung senden" : "Submit registration"}</button>}
+        {variant === "steps" && step < 2 ? <button key="continue" type="button" className="btn btn-primary" onClick={() => moveToStep(step + 1)}>{de ? "Weiter" : "Continue"}</button> : <button key="confirm" name="confirm" type="submit" className="btn btn-primary" disabled={busy}>{busy ? "..." : de ? "Anmeldung senden" : "Submit registration"}</button>}
       </div>
     </form>
   );
@@ -215,8 +302,4 @@ export function TandemFormPage() {
       <CompleteForm variant={theme === "classic" ? "classic" : "steps"} />
     </>
   );
-}
-
-export function TandemEmbeddedForm() {
-  return <CompleteForm variant="classic" />;
 }

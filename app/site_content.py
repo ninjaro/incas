@@ -698,8 +698,8 @@ SITE_PAGES = {
     </div>
 
     <div class="p-4 border-start border-4 border-primary bg-body-tertiary rounded-2">
-        <p class="mb-2">To <strong>register for the Sprachtandem</strong>, fill in the form on this page.</p>
-        <a class="btn btn-primary" href="#page-form">Go to Sprachtandem form</a>
+        <p class="mb-2">To <strong>register for the Sprachtandem</strong>, complete the application form.</p>
+        <a class="btn btn-primary" href="/tandem">Go to Sprachtandem form</a>
     </div>
 
     <p class="mb-0">More than <strong class="text-primary-emphasis">300</strong> participants are matched each year.</p>
@@ -726,7 +726,7 @@ SITE_PAGES = {
         <ol class="list-group list-group-numbered">
             <li class="list-group-item">
                 <div class="fw-semibold text-body-emphasis">Registration</div>
-                <p class="mb-0">If you are looking for a language exchange partner, you will first of all have to fill in the <a class="link-primary" href="#page-form">Sprachtandem form</a>. Please take care to only check those languages you feel confident teaching, respectively those you want to learn. You can mention your other languages in the comments section. This allows us to assign you the right tandem.</p>
+                <p class="mb-0">If you are looking for a language exchange partner, you will first of all have to fill in the <a class="link-primary" href="/tandem">Sprachtandem form</a>. Please take care to only check those languages you feel confident teaching, respectively those you want to learn. You can mention your other languages in the comments section. This allows us to assign you the right tandem.</p>
             </li>
             <li class="list-group-item">
                 <div class="fw-semibold text-body-emphasis">How INCAS finds a language exchange partner for you</div>
@@ -1342,8 +1342,8 @@ SITE_PAGES = {
     </div>
 
     <div class="p-4 border-start border-4 border-primary bg-body-tertiary rounded-2">
-        <p class="mb-2">Um dich für das Sprachtandem zu registrieren, fülle einfach das Formular auf dieser Seite aus.</p>
-        <a class="btn btn-primary" href="#page-form">Zum Sprachtandem-Formular</a>
+        <p class="mb-2">Um dich für das Sprachtandem zu registrieren, fülle das Anmeldeformular aus.</p>
+        <a class="btn btn-primary" href="/tandem">Zum Sprachtandem-Formular</a>
     </div>
 
     <p class="mb-0">Seit dem 01. Oktober 2013 wurden mehr als <strong class="text-primary-emphasis">690</strong> Teilnehmer vermittelt.</p>
@@ -1366,7 +1366,7 @@ SITE_PAGES = {
         <ol class="list-group list-group-numbered">
             <li class="list-group-item">
                 <div class="fw-semibold text-body-emphasis">Die Anmeldung</div>
-                <p class="mb-0">Wenn ihr einen Sprachtandempartner sucht, müsst ihr zunächst das <a class="link-primary" href="#page-form">Sprachtandemformular</a> ausfüllen. Bitte beachtet dabei, nur die Sprachen anzuklicken, die ihr unterrichten könnt und lernen möchtet. Weitere Sprachen könnt ihr gerne im Kommentarfeld angeben. So ist sichergestellt, dass wir euch auch das richtige Tandem vermitteln.</p>
+                <p class="mb-0">Wenn ihr einen Sprachtandempartner sucht, müsst ihr zunächst das <a class="link-primary" href="/tandem">Sprachtandemformular</a> ausfüllen. Bitte beachtet dabei, nur die Sprachen anzuklicken, die ihr unterrichten könnt und lernen möchtet. Weitere Sprachen könnt ihr gerne im Kommentarfeld angeben. So ist sichergestellt, dass wir euch auch das richtige Tandem vermitteln.</p>
             </li>
             <li class="list-group-item">
                 <div class="fw-semibold text-body-emphasis">Wie euch INCAS eine Partnerin oder einen Partner vermittelt</div>

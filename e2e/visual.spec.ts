@@ -31,10 +31,9 @@ test("public and admin visual regression matrix", async ({ page }) => {
   }
 
   await go(page, "/offers");
-  await expect(page.locator(".offers-grid .offers-card")).toHaveCount(10);
-  const firstCard = page.locator(".offers-card").first();
-  const secondCard = page.locator(".offers-card").nth(1);
-  expect((await firstCard.boundingBox())?.y).toBe((await secondCard.boundingBox())?.y);
+  await expect(page.locator(".board .poster")).toHaveCount(10);
+  await expect(page).toHaveURL(/#\/events$/);
+  await expect(page.locator(".board .poster-link")).toHaveCount(10);
   await snapshot(page, "offers.png");
   await go(page, "/about");
   await expect(page.locator(".about-topic-preview .section-card")).toHaveCount(3);
@@ -46,7 +45,7 @@ test("public and admin visual regression matrix", async ({ page }) => {
   await expect(page.locator(".team-spotlight-row").first()).toBeVisible();
   await snapshot(page, "team-spotlight.png");
   await go(page, "/offers/international-weekend");
-  await expect(page.locator(".section-pager")).toBeVisible();
+  await expect(page.locator(".content-page")).toBeVisible();
   await snapshot(page, "offer-detail.png");
   await go(page, "/contact");
   await expect(page.locator(".contact-options a")).toHaveCount(3);
@@ -58,7 +57,7 @@ test("public and admin visual regression matrix", async ({ page }) => {
   }
 
   await go(page, "/calendar");
-  await page.locator(".cal-chip").filter({ hasText: "International Weekend" }).first().click();
+  await page.locator(".cal-chip[data-type=trip]").first().click();
   await page.locator(".event-detail").waitFor();
   await snapshot(page, "event-paid-trip.png");
 
@@ -99,7 +98,7 @@ test("@mobile public sections remain responsive at 320px", async ({ page }) => {
 
   await page.goto("/#/offers");
   await expect(page.locator("body")).toHaveJSProperty("scrollWidth", 320);
-  await expect(page.locator(".offers-card").first()).toBeVisible();
+  await expect(page.locator(".poster").first()).toBeVisible();
   await expect.soft(page).toHaveScreenshot("offers-320.png", { fullPage: true });
 
   await page.locator(".site-nav-menu-toggle").click();

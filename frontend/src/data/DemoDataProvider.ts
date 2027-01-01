@@ -1240,21 +1240,8 @@ export class DemoDataProvider implements DataProvider {
 
   async getFormOptions(): Promise<FormOptions> {
     return {
-      countries: [
-        { code: "DE", label: "Germany" },
-        { code: "ES", label: "Spain" },
-        { code: "FR", label: "France" },
-        { code: "IT", label: "Italy" },
-        { code: "TR", label: "Turkey" },
-      ],
-      languages: [
-        { code: "de", label: "German" },
-        { code: "en", label: "English" },
-        { code: "es", label: "Spanish" },
-        { code: "fr", label: "French" },
-        { code: "it", label: "Italian" },
-        { code: "tr", label: "Turkish" },
-      ],
+      countries: siteSnapshot.en.countryCodes.map(code => ({ code, label: code })),
+      languages: siteSnapshot.en.languageCodes.map(code => ({ code, label: code })),
       occupations: ["Student at RWTH Aachen", "Student at FH Aachen", "other"],
       languageLevels: [
         { value: "1", label: "Beginner" },

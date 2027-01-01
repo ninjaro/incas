@@ -1,6 +1,8 @@
+import { Coordinates } from "../components/SectionLinks";
+import { useEventClock } from "../hooks/useEventClock";
 import { acceptsApplications, registrationLink } from "../domain/registration";
 import { berlinDay } from "../utils/datetime";
-import { useEffect, useMemo } from "react";
+import { useEffect } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 
 import type { Locale, PublicPost } from "../api/types";
@@ -14,9 +16,9 @@ import {
   archiveBlurb,
   archiveFormats,
   badgeParts,
+  happeningNow,
   nextEventFor,
   pastRowFrom,
-  sortEvents,
   staticPast,
   whenLabel,
   whereLabel,
@@ -50,14 +52,15 @@ function rowsFor(fmt: Format, archived: PublicPost[], locale: Locale, demo: bool
     .filter((event) => event.eventKind === fmt.kind)
     .map((event) => ({
       ...pastRowFrom(event, locale),
+      time: Date.parse(event.startsAt ?? ""),
       year: event.startsAt ? String(berlinDay(event.startsAt).getFullYear()) : "",
     }));
+  real.sort((a, b) => b.time - a.time);
   if (!demo) return real;
   const statics = staticPast(fmt.key, locale).map((row) => ({ ...row, year: "2026" }));
   if (!real.length) return statics;
-  // Editions with a kept record (photos, protocol, recipes) always stay listed,
-  // ahead of the plain rows from the database.
-  return [...statics.filter((row) => row.record), ...real];
+  const records = statics.flatMap(row => row.record && row.time ? [{ ...row, time: row.time }] : []);
+  return [...real, ...records].sort((a, b) => b.time - a.time);
 }
 
 export function EventArchivePage() {
@@ -68,12 +71,13 @@ export function EventArchivePage() {
   const formats = archiveFormats(locale);
   const fmt = formatFromParam(params.get("e"), formats);
   const posts = useAsync(() => data.getPublicPosts(), [data]);
+  useEventClock(posts.data?.events);
 
   useEffect(() => {
     window.scrollTo({ top: 0 });
   }, [fmt.key]);
 
-  const events = useMemo(() => sortEvents(posts.data?.events ?? []), [posts.data]);
+  const events = posts.data?.events ?? [];
   const next = nextEventFor(fmt, events);
   const archived = posts.data?.archivedEvents ?? [];
   const rows = rowsFor(fmt, data.isDemo ? archived.map(event => localizeDemoEvent(event, locale)) : archived, locale, data.isDemo);
@@ -84,7 +88,7 @@ export function EventArchivePage() {
     <>
       <Link to="/" className="ev-back"><i className="bi bi-arrow-left" aria-hidden="true" /> {de ? "Zur Startseite" : "Back to home"}</Link>
       <header className="ev-hero">
-        <p className="hero-coords">Humboldt-Haus · 50°46′ N · 6°05′ E</p>
+        <Coordinates />
         <h1>{fmt.title} <em>{de ? "Archiv" : "archive"}</em></h1>
         <p>{blurb}</p>
       </header>
@@ -97,7 +101,7 @@ export function EventArchivePage() {
             <span className="ev-next-badge is-empty" aria-hidden="true"><i className="bi bi-calendar3" /></span>
           )}
           <div>
-            <span className="kick">{de ? "Nächste Ausgabe" : "Next edition"}</span>
+            <span className="kick">{next && happeningNow(next) ? (de ? "Läuft gerade" : "Happening now") : (de ? "Nächste Ausgabe" : "Next edition")}</span>
             <p className="when">{(next && whenLabel(next.startsAt, locale)) ?? fmt.fallbackNext}</p>
             <p className="where">{(next && whereLabel(next)) ?? fmt.fallbackWhere}</p>
           </div>
@@ -135,7 +139,7 @@ export function EventArchivePage() {
                   <span className="arch-note">{row.note}</span>
                   {row.record ? (
                     <span className="arch-record-hint">
-                      <i className="bi bi-journal-richtext" aria-hidden="true" /> {de ? "Fotos, Protokoll & Rezepte aufbewahrt" : "Photos, protocol & recipes kept"} <i className="bi bi-arrow-right" aria-hidden="true" />
+                      <i className="bi bi-journal-richtext" aria-hidden="true" /> {de ? "Fotos und Rückblick" : "Photos and recap"} <i className="bi bi-arrow-right" aria-hidden="true" />
                     </span>
                   ) : null}
                 </span>

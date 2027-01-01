@@ -47,15 +47,18 @@ function renderWith(provider: DemoDataProvider) {
   );
 }
 
-describe("admin colour scheme", () => {
-  it("is not offered to visitors without an active access key", async () => {
+describe("device colour scheme", () => {
+  it("starts on parchment and restores a visitor preference after remount", async () => {
     renderWith(new DemoDataProvider());
     await waitFor(() => expect(screen.getByRole("button", { name: "lock" })).toBeInTheDocument());
-    expect(screen.queryByRole("button", { name: "Dark theme" })).not.toBeInTheDocument();
     expect(document.documentElement.dataset.theme).toBeUndefined();
+    await userEvent.click(screen.getByRole("button", { name: "Dark theme" }));
+    cleanup();
+    renderWith(new DemoDataProvider());
+    expect(document.documentElement.dataset.theme).toBe("dark");
   });
 
-  it("darkens the whole document for admins and reverts when the admin is locked", async () => {
+  it("darkens the whole document for admins and keeps it when the admin is locked", async () => {
     const user = userEvent.setup();
     const provider = new DemoDataProvider();
     await provider.unlock("demo-admin");
@@ -66,11 +69,12 @@ describe("admin colour scheme", () => {
     await user.click(toggle);
     expect(toggle).toHaveAttribute("aria-pressed", "true");
     expect(document.documentElement.dataset.theme).toBe("dark");
-    expect(localStorage.getItem("incas.admin.colorScheme")).toBe("dark");
+    expect(localStorage.getItem("incas.colorScheme")).toBe("dark");
 
     await user.click(screen.getByRole("button", { name: "lock" }));
-    await waitFor(() => expect(document.documentElement.dataset.theme).toBeUndefined());
-    expect(screen.queryByRole("button", { name: "Dark theme" })).not.toBeInTheDocument();
+    expect(document.documentElement.dataset.theme).toBe("dark");
+    await user.click(toggle);
+    expect(document.documentElement.dataset.theme).toBeUndefined();
   });
 });
 

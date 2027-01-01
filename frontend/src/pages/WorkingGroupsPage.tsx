@@ -1,3 +1,4 @@
+import { Coordinates } from "../components/SectionLinks";
 import { WorkingGroupsBoard } from "../components/WorkingGroupsBoard";
 import { useLocale } from "../i18n/LocaleContext";
 
@@ -7,7 +8,7 @@ export function WorkingGroupsPage() {
   return (
     <>
       <header className="events-hero">
-        <p className="hero-coords">{de ? "Wer macht was" : "Who does what"} · 50°46′ N · 6°05′ E</p>
+        <Coordinates />
         {de ? <h1>Arbeits<em>gruppen</em></h1> : <h1>Working <em>groups</em></h1>}
         <p>
           {de

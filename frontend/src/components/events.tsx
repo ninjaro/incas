@@ -1,3 +1,4 @@
+import { happeningNow, whereLabel } from "../pages/eventFormats";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Link, useLocation, type LinkProps } from "react-router-dom";
 import "ol/ol.css";
@@ -395,6 +396,7 @@ export function EventCard({ event, locale, compact = false }: { event: PublicPos
       <EventLink className="event-card-main card-primary-link" to={`/events/${event.slug}`} aria-label={event.title.full}>
         {imageUrl && !compact ? <img src={imageUrl} alt="" loading="lazy" /> : null}
         <div className="event-card-body">
+          {happeningNow(event) && <strong>{locale === "de" ? "Läuft gerade" : "Happening now"} · {whereLabel(event)}</strong>}
           <div className="event-card-title-row">
             <EventMarker eventKind={event.eventKind} />
             <EventTitle title={event.title} />

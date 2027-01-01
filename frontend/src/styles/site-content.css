@@ -130,16 +130,9 @@
   border: 1px solid var(--line);
 }
 
-.site-content .border-start {
-  border-left: 1px solid var(--line);
-}
-
-.site-content .border-4 {
-  border-width: 4px;
-}
-
-.site-content .border-primary {
-  border-color: var(--incas-orange-deep);
+.site-content .border-start.bg-body-tertiary {
+  background: none;
+  padding: 0;
 }
 
 .site-content .rounded-2 {

@@ -13,7 +13,7 @@ test("landing, calendar, event detail, locale, and appearance remain in the SPA"
 
   await page.getByRole("link", { name: "View calendar" }).click();
   await expect(page).toHaveURL(/#\/calendar/);
-  await expect(page.locator(".cal-cell")).toHaveCount(42);
+  await expect(page.locator(".cal-cell")).toHaveCount(35);
   await page.locator(".cal-chip").first().click();
   await expect(page).toHaveURL(/#\/events\//);
   await expect(page.locator(".event-detail")).toBeVisible();
@@ -36,7 +36,7 @@ test("About navigation, route focus, and section boundaries are canonical", asyn
   await expect(disclosure).toBeFocused();
   await expect(disclosure).toHaveAttribute("aria-expanded", "false");
 
-  await page.locator(".section-local-nav").getByRole("link", { name: "About us", exact: true }).click();
+  await page.locator(".section-links").getByRole("link", { name: "About us", exact: true }).click();
   await expect(page).toHaveURL(/#\/about$/);
   await expect(page.locator("#main-content")).toBeFocused();
   await expect(page.locator(".about-topic-preview .section-card")).toHaveCount(3);
@@ -97,7 +97,7 @@ test("event details and registration remain usable when map rendering fails", as
       .__INCAS_FORCE_EVENT_MAP_FAILURE__ = true;
   });
   await page.goto("/#/calendar");
-  await page.locator(".cal-chip").filter({ hasText: "International Weekend" }).first().click();
+  await page.locator(".cal-chip[data-type=trip]").first().click();
   await expect(page.getByText("The map is currently unavailable.", { exact: false })).toBeVisible();
   await expect(page.getByRole("button", { name: "Submit registration" })).toBeVisible();
   await expect(page.getByText(/Price:/).first()).toBeVisible();
@@ -110,7 +110,7 @@ test("bundled OpenLayers and amCharts event maps render", async ({ page }) => {
   await expect(page.locator(".event-map-fallback")).toHaveCount(0);
 
   await page.goto("/#/calendar");
-  await page.locator(".cal-chip").filter({ hasText: "International Weekend" }).first().click();
+  await page.locator(".cal-chip[data-type=trip]").first().click();
   await expect(page.locator(".event-map-canvas .ol-viewport")).toBeVisible();
   await expect(page.locator(".event-map-canvas .ol-attribution")).toBeVisible();
   await expect(page.locator(".event-map-fallback")).toHaveCount(0);
@@ -135,7 +135,7 @@ test("contact and event suggestion forms submit natively in React", async ({ pag
 
 test("paid registration is linked to payment and ends confirmed", async ({ page }) => {
   await page.goto("/#/calendar");
-  await page.locator(".cal-chip").filter({ hasText: "International Weekend" }).first().click();
+  await page.locator(".cal-chip[data-type=trip]").first().click();
   await expect(page.getByText(/Price:/).first()).toBeVisible();
   await page.getByLabel("First name").fill("Paid");
   await page.getByLabel("Last name").fill("Participant");
@@ -173,11 +173,11 @@ test("access-key activation cleans the URL after body-based unlock", async ({ pa
 
 test("public cards expose one descriptive primary link", async ({ page }) => {
   await page.goto("/#/offers");
-  const offerCards = page.locator(".offers-card");
+  const offerCards = page.locator(".poster");
   await expect(offerCards).toHaveCount(10);
   for (let index = 0; index < await offerCards.count(); index += 1) {
     const card = offerCards.nth(index);
-    await expect(card.locator(".card-primary-link")).toHaveCount(1);
+    await expect(card.locator(".poster-link")).toHaveCount(1);
     await expect(card.getByRole("link").first()).not.toHaveText(/Read more|Learn more/i);
   }
 
@@ -209,7 +209,7 @@ test("free registration confirms without checkout", async ({ page }) => {
 
 test("karaoke request is scoped to its event and remains trackable", async ({ page }) => {
   await page.goto("/#/offers");
-  await page.locator(".offers-grid").getByRole("link", { name: "Karaoke" }).click();
+  await page.locator(".board").getByRole("link", { name: "Karaoke" }).click();
   await expect(page.getByRole("heading", { name: "Your requests" })).toHaveCount(0);
   await page.locator('main a[href*="/events/karaoke-night"]').click();
   await page.getByLabel("Your name or nickname").fill("Browser Singer");
@@ -252,6 +252,8 @@ test("the generic letter starts blank and keeps the selected trip through status
   await picker.selectOption(slug!);
   await expect(page).toHaveURL(new RegExp("event=" + slug + "#register"));
   await expect(page.getByLabel("Meal preference")).toHaveCount(0);
+  await expect(page.locator(".letter-sheet")).toContainText("Aachen Hauptbahnhof");
+  await expect(page.locator(".letter-head")).not.toContainText("Humboldt-Haus");
   const submit = async () => {
     await page.getByLabel("First name").fill("Test");
     await page.getByLabel("Last name").fill("Visitor");

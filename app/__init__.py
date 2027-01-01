@@ -361,10 +361,15 @@ def create_app(config_overrides=None):
 
     @app.before_request
     def route_primary_frontend():
-        if request.path.rstrip("/") in {"/wiki", "/admin/minutes"}:
+        required_scope = {
+            "/wiki": "minutes",
+            "/admin/minutes": "minutes",
+            "/admin/food": "theme_review",
+        }.get(request.path.rstrip("/"))
+        if required_scope:
             from app.routes.helpers.access import has_capability
 
-            if not has_capability("minutes"):
+            if not has_capability(required_scope):
                 return "Forbidden", 403
         if not app.config["REACT_PRIMARY_FRONTEND"] or request.method != "GET":
             return None

@@ -1,21 +1,9 @@
-import { describe, expect, it } from "vitest";
+import { expect, it } from "vitest";
+import site from "../content/site.generated.json";
+import { allFormats, formatPath } from "../pages/eventFormats";
 
-import { relatedOfferItems } from "./SectionLayouts";
-
-const items = [
-  { path: "/offers/first", title: "First" },
-  { path: "/offers/middle", title: "Middle" },
-  { path: "/offers/final", title: "Final" },
-];
-
-describe("related offers", () => {
-  it.each([
-    ["/offers/first", ["Middle"]],
-    ["/offers/middle", ["First", "Final"]],
-    ["/offers/final", ["Middle"]],
-  ])("uses deterministic previous/next neighbors for %s", (path, expected) => {
-    const related = relatedOfferItems(items, path);
-    expect(related.map((item) => item.title)).toEqual(expected);
-    expect(related.some((item) => item.path === path)).toBe(false);
-  });
+it.each(["en", "de"] as const)("links every %s board poster to its own description", locale => {
+  const paths = allFormats(locale).map(format => formatPath(format.key));
+  expect(paths).toHaveLength(10);
+  expect(paths.sort()).toEqual(site[locale].offers.pages.map(page => page.to).sort());
 });

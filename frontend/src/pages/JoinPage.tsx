@@ -1,3 +1,4 @@
+import { Coordinates } from "../components/SectionLinks";
 import { Link } from "react-router-dom";
 
 import { useLocale } from "../i18n/LocaleContext";
@@ -9,7 +10,7 @@ export function JoinPage() {
   return (
     <>
       <header className="page-hero">
-        <p className="hero-coords">{de ? "Werde Teil der Crew" : "Become part of the crew"} · 50°46′ N · 6°05′ E</p>
+        <Coordinates />
         <h1>{de ? "Mitmachen" : "Join us"}</h1>
         <p>
           {de

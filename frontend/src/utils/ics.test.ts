@@ -45,6 +45,8 @@ it.each([
 it("uses the trip meeting point and exports ordinary addresses only once", async () => {
   const trip = await exported({ ...example, eventKind: "trip", meetingPoint: "Aachen Hauptbahnhof" });
   expect(trip).toContain("LOCATION:Aachen Hauptbahnhof");
+  const custom = await exported({ ...example, meetingPoint: "Main gate", venue: "Hall" });
+  expect(custom).toContain("LOCATION:Main gate");
   const regular = await exported({ ...example, venue: "Hall, Pontstraße 41", address: "Pontstraße 41, Aachen" });
   expect(regular).toContain("LOCATION:Hall\\, Pontstraße 41\\, Aachen");
 });

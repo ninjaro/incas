@@ -1,3 +1,4 @@
+import { Coordinates } from "../components/SectionLinks";
 import { Link } from "react-router-dom";
 
 import { localizedAboutItems } from "../domain/publicSections";
@@ -13,7 +14,7 @@ export function AboutPage() {
   return (
     <>
       <header className="events-hero">
-        <p className="hero-coords">{de ? "Über uns" : "About us"} · 50°46′ N · 6°05′ E</p>
+        <Coordinates />
         <h1>
           {de ? "Was ist " : "What is "}
           {logo ? <img src={logo} alt="INCAS" style={{ height: "1em", width: "auto", transform: "translateY(0.12em)" }} /> : <em>INCAS</em>}?

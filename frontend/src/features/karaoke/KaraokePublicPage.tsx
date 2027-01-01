@@ -70,7 +70,7 @@ function TrackedRequests({ refreshKey, de, eventSlug }: { eventSlug: string; ref
   );
 }
 
-export function KaraokeEventFeature({ eventSlug, eventTitle }: { eventSlug: string; eventTitle: string }) {
+export function KaraokeEventFeature({ eventSlug, eventTitle, live }: { eventSlug: string; eventTitle: string; live: boolean }) {
   const data = useData();
   const { locale } = useLocale();
   const de = locale === "de";
@@ -118,7 +118,7 @@ export function KaraokeEventFeature({ eventSlug, eventTitle }: { eventSlug: stri
         <form ref={formErrors.formRef} className="radio-set" onSubmit={submit} noValidate aria-label={de ? "Song wünschen" : "Request a song"}>
           <div className="radio-top">
             <div className="radio-grille">
-              <span className="radio-badge">{de ? "On Air" : "On air"}</span>
+              <span className="radio-badge">{live && items.some(entry => entry.status === "performing") ? "On air" : (de ? "Songwünsche" : "Requests")}</span>
               <h3>{de ? "Song wünschen" : "Request a song"}</h3>
               <p>{de ? "Sag uns, was du singen willst, und wir rufen dich auf." : "Tell us what you want to sing and we will call you up."}</p>
             </div>
@@ -212,7 +212,7 @@ export function KaraokeEventFeature({ eventSlug, eventTitle }: { eventSlug: stri
               items.map((entry) => (
                 <div
                   key={entry.publicId}
-                  className={`queue-row${entry.status === "performing" ? " is-performing" : ""}`}
+                  className={`queue-row${live && entry.status === "performing" ? " is-performing" : ""}`}
                 >
                   <span className="queue-pos">{entry.queuePosition}</span>
                   <div className="queue-song">
@@ -222,7 +222,7 @@ export function KaraokeEventFeature({ eventSlug, eventTitle }: { eventSlug: stri
                       {entry.displayName}
                     </span>
                   </div>
-                  {entry.status === "performing" ? (
+                  {live && entry.status === "performing" ? (
                     <span className="badge badge-brand">{de ? "Auf der Bühne" : "On stage"}</span>
                   ) : null}
                 </div>

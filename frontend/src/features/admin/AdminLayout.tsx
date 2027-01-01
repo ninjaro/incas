@@ -24,6 +24,7 @@ const ADMIN_NAV: AdminNavItem[] = [
   { to: "/admin/payments", label: { en: "Payments", de: "Zahlungen" }, capability: "event_registrations" },
   { to: "/admin/forms", label: { en: "Forms Inbox", de: "Formular-Eingang" }, capability: "forms_triage" },
   { to: "/admin/access-keys", label: { en: "Access Keys", de: "Zugangsschlüssel" }, capability: "access_keys" },
+  { to: "/admin/food", label: { en: "Recipe book · Experimental", de: "Rezeptbuch · Experimentell" }, capability: "theme_review" },
   { to: "/admin/themes", label: { en: "Themes", de: "Themes" }, capability: "theme_review" },
   { to: "/admin/karaoke", label: { en: "Karaoke Queue", de: "Karaoke-Warteschlange" }, capability: "karaoke_queue" },
   { to: "/admin/tandem", label: { en: "Language Tandem", de: "Sprachtandem" }, capability: "language_tandem_blind" },

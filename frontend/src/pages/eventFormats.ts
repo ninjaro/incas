@@ -1,7 +1,7 @@
 import { berlinDay } from "../utils/datetime";
 import type { Locale, PublicPost } from "../api/types";
 
-export type PastRow = { date: string; title: string; note: string; meta: string; record?: string };
+export type PastRow = { time?: number; date: string; title: string; note: string; meta: string; record?: string };
 
 export type Format = {
   key: string;
@@ -13,8 +13,6 @@ export type Format = {
   desc: string;
   fallbackNext: string;
   fallbackWhere: string;
-  /** Formats without an archive slug link straight to a page instead of opening the stack. */
-  plainHref?: string;
 };
 
 type Text = Record<Locale, string>;
@@ -35,7 +33,7 @@ const FORMAT_SOURCE_COLUMNS: FormatSource[][] = [
     {
       key: "international-tuesday", kind: "international_tuesday", pin: "olive", icon: "ic-chat",
       kicker: { en: "Selected International Tuesdays", de: "Ausgewählte Internationale Dienstage" },
-      title: { en: "International Tuesday", de: "International Tuesday" },
+      title: { en: "International Tuesday", de: "Internationaler Dienstag" },
       desc: {
         en: "Meet students from around the world on selected Tuesday evenings at Humboldt-Haus. Quizzes, music, barbecues and country evenings.",
         de: "Triff an ausgewählten Dienstagabenden im Humboldt-Haus Studierende aus aller Welt. Quizze, Musik, Grillabende und Länderabende.",
@@ -72,8 +70,8 @@ const FORMAT_SOURCE_COLUMNS: FormatSource[][] = [
       kicker: { en: "Saturdays", de: "Samstags" },
       title: { en: "International Breakfast", de: "Internationales Frühstück" },
       desc: {
-        en: "Share a Saturday buffet inspired by one country or a clearly defined culture. Come hungry, leave with recipes.",
-        de: "Ein Samstagsbuffet, inspiriert von einem Land oder einer klar umrissenen Kultur. Komm hungrig und geh mit Rezepten nach Hause.",
+        en: "Share a Saturday buffet inspired by one country or a clearly defined culture.",
+        de: "Ein Samstagsbuffet, inspiriert von einem Land oder einer klar umrissenen Kultur.",
       },
       fallbackNext: ANNOUNCED,
       fallbackWhere: { en: "", de: "" },
@@ -81,7 +79,7 @@ const FORMAT_SOURCE_COLUMNS: FormatSource[][] = [
     {
       key: "weekend-trip", kind: "trip", pin: "orange", icon: "ic-signpost",
       kicker: { en: "Day trips", de: "Tagesausflüge" },
-      title: { en: "International Weekend", de: "International Weekend" },
+      title: { en: "International Weekend", de: "Internationales Wochenende" },
       desc: {
         en: "Explore a nearby city or sight on a guided day trip. Travel together by train and get the local tour from members who know the place.",
         de: "Entdecke auf einem geführten Tagesausflug eine Stadt oder Sehenswürdigkeit in der Nähe. Wir reisen gemeinsam mit dem Zug, und Mitglieder, die den Ort kennen, führen herum.",
@@ -99,8 +97,6 @@ const FORMAT_SOURCE_COLUMNS: FormatSource[][] = [
       },
       fallbackNext: { en: "Sign up any time", de: "Anmeldung jederzeit" },
       fallbackWhere: { en: "Matched by our team", de: "Zuordnung durch unser Team" },
-
-      plainHref: "/tandem",
     },
   ],
   [
@@ -125,8 +121,6 @@ const FORMAT_SOURCE_COLUMNS: FormatSource[][] = [
       },
       fallbackNext: ANNOUNCED,
       fallbackWhere: { en: "", de: "" },
-
-      plainHref: "/calendar",
     },
     {
       key: "dance", kind: "dance", pin: "orange", icon: "ic-mic",
@@ -138,8 +132,6 @@ const FORMAT_SOURCE_COLUMNS: FormatSource[][] = [
       },
       fallbackNext: ANNOUNCED,
       fallbackWhere: { en: "", de: "" },
-
-      plainHref: "/calendar",
     },
   ],
 ];
@@ -168,7 +160,9 @@ function localize(source: FormatSource, locale: Locale): Format {
 }
 
 export function formatColumns(locale: Locale): Format[][] {
-  return FORMAT_SOURCE_COLUMNS.map((column) => column.map((source) => localize(source, locale)));
+  const columns = FORMAT_SOURCE_COLUMNS.map(column => column.map(source => localize(source, locale)));
+  columns[2].push(localize(KARAOKE_SOURCE, locale));
+  return columns;
 }
 
 export function allFormats(locale: Locale): Format[] {
@@ -177,43 +171,18 @@ export function allFormats(locale: Locale): Format[] {
 
 /** Formats with an archive, in the order the archive's type chips show them. */
 export function archiveFormats(locale: Locale): Format[] {
-  return [
-    localize(KARAOKE_SOURCE, locale),
-    ...allFormats(locale).filter((fmt) => fmt.kind && !fmt.plainHref),
-  ];
+  return allFormats(locale).filter(fmt => fmt.kind);
 }
 
-type Art = { src: string; alt: string; caption?: string };
-
-export function posterArt(key: string, locale: Locale): Art | null {
-  const de = locale === "de";
-  const art: Record<string, Art> = {
-    "country-evening": {
-      src: "/static/img/playful/country-evening-oman.png",
-      alt: de ? "Plakat zum Länderabend: Oman" : "Poster for Country Evening: Oman",
-    },
-    "international-breakfast": {
-      src: "/static/img/playful/iranian-breakfast.png",
-      alt: de ? "Plakat zum Iranischen Frühstück" : "Poster for Iranian Breakfast",
-    },
-    "weekend-trip": {
-      src: "/static/img/playful/trip-the-hague.png",
-      alt: de ? "Plakat zum Ausflug nach Den Haag" : "Poster for the trip to The Hague",
-    },
+export function formatPath(key: string) {
+  if (key === "karaoke-night") return "/karaoke";
+  const slugs: Record<string, string> = {
+    "weekend-trip": "international-weekend", "board-games": "board-game-nights", dance: "dance-workshops",
   };
-  return art[key] ?? null;
+  return "/offers/" + (slugs[key] ?? key);
 }
 
-export function defaultArt(locale: Locale): Art {
-  const de = locale === "de";
-  return {
-    src: "/static/img/playful/clothes-swapping.png",
-    alt: de ? "Plakat von einem früheren INCAS-Event" : "Poster from a past INCAS event",
-    caption: de ? "Aus einer früheren Ausgabe" : "From a past edition",
-  };
-}
-
-type PastSource = { date: Text; title: Text; note: Text; meta: Text; record?: string };
+type PastSource = { iso?: string; date: Text; title: Text; note: Text; meta: Text; record?: string };
 
 const STATIC_PAST_SOURCE: Record<string, PastSource[]> = {
   "international-tuesday": [
@@ -227,7 +196,7 @@ const STATIC_PAST_SOURCE: Record<string, PastSource[]> = {
     { date: { en: "Tue · Apr 14", de: "Di · 14. Apr." }, title: { en: "Café Lingua", de: "Café Lingua" }, note: { en: "Semester opener, mostly newcomers.", de: "Semesterauftakt, vor allem Neuankömmlinge." }, meta: { en: "7 languages", de: "7 Sprachen" } },
   ],
   "country-evening": [
-    { date: { en: "Tue · Jun 16", de: "Di · 16. Juni" }, title: { en: "Ecuadorian Country Evening", de: "Ecuadorianischer Länderabend" }, note: { en: "Local food, Latino music and much more.", de: "Typisches Essen, Latino-Musik und vieles mehr." }, meta: { en: "30 spots · full", de: "30 Plätze · ausgebucht" }, record: "ecuadorian-country-evening" },
+    { iso: "2026-06-16", date: { en: "Tue · Jun 16", de: "Di · 16. Juni" }, title: { en: "Ecuadorian Country Evening", de: "Ecuadorianischer Länderabend" }, note: { en: "Local food, Latino music and much more.", de: "Typisches Essen, Latino-Musik und vieles mehr." }, meta: { en: "30 spots · full", de: "30 Plätze · ausgebucht" }, record: "ecuadorian-country-evening" },
     { date: { en: "Tue · May 19", de: "Di · 19. Mai" }, title: { en: "Vietnamese Country Evening", de: "Vietnamesischer Länderabend" }, note: { en: "Fresh spring rolls made at the table.", de: "Frische Sommerrollen, direkt am Tisch gerollt." }, meta: { en: "30 spots · full", de: "30 Plätze · ausgebucht" } },
     { date: { en: "Tue · Apr 22", de: "Di · 22. Apr." }, title: { en: "Polish Country Evening", de: "Polnischer Länderabend" }, note: { en: "Pierogi workshop before the presentation.", de: "Pierogi-Workshop vor der Präsentation." }, meta: { en: "28 guests", de: "28 Gäste" } },
     { date: { en: "Tue · Feb 11", de: "Di · 11. Feb." }, title: { en: "Kenyan Country Evening", de: "Kenianischer Länderabend" }, note: { en: "Photo tour through the Rift Valley.", de: "Fototour durch das Rift Valley." }, meta: { en: "30 spots · full", de: "30 Plätze · ausgebucht" } },
@@ -238,12 +207,12 @@ const STATIC_PAST_SOURCE: Record<string, PastSource[]> = {
     { date: { en: "Fri · Mar 20", de: "Fr · 20. März" }, title: { en: "Board Games", de: "Brettspiele" }, note: { en: "Bring-your-own-game edition.", de: "Ausgabe mit selbst mitgebrachten Spielen." }, meta: { en: "~35 guests", de: "~35 Gäste" } },
   ],
   "international-breakfast": [
-    { date: { en: "Sat · Jun 27", de: "Sa · 27. Juni" }, title: { en: "Egyptian Breakfast", de: "Ägyptisches Frühstück" }, note: { en: "Experience the beauty of Egypt: traditional food and culture.", de: "Erlebe die Schönheit Ägyptens: traditionelles Essen und Kultur." }, meta: { en: "40 spots · 2 €", de: "40 Plätze · 2 €" }, record: "egyptian-breakfast" },
+    { iso: "2026-06-27", date: { en: "Sat · Jun 27", de: "Sa · 27. Juni" }, title: { en: "Egyptian Breakfast", de: "Ägyptisches Frühstück" }, note: { en: "Experience the beauty of Egypt: traditional food and culture.", de: "Erlebe die Schönheit Ägyptens: traditionelles Essen und Kultur." }, meta: { en: "40 spots · 2 €", de: "40 Plätze · 2 €" }, record: "egyptian-breakfast" },
     { date: { en: "Sat · Apr 25", de: "Sa · 25. Apr." }, title: { en: "Turkish Breakfast", de: "Türkisches Frühstück" }, note: { en: "A free culinary journey, çay included.", de: "Eine kostenlose kulinarische Reise, Çay inklusive." }, meta: { en: "40 spots · 2 €", de: "40 Plätze · 2 €" } },
     { date: { en: "Sat · Mar 28", de: "Sa · 28. März" }, title: { en: "Balkan Breakfast", de: "Balkan-Frühstück" }, note: { en: "Burek from four different countries.", de: "Burek aus vier verschiedenen Ländern." }, meta: { en: "36 guests", de: "36 Gäste" } },
   ],
   "weekend-trip": [
-    { date: { en: "Sat · Jun 6", de: "Sa · 6. Juni" }, title: { en: "Lille", de: "Lille" }, note: { en: "Registration opened on a Tuesday and sold out the same evening.", de: "Die Anmeldung öffnete an einem Dienstag und war noch am selben Abend voll." }, meta: { en: "54 seats · 28 €", de: "54 Plätze · 28 €" }, record: "lille" },
+    { iso: "2026-06-06", date: { en: "Sat · Jun 6", de: "Sa · 6. Juni" }, title: { en: "Lille", de: "Lille" }, note: { en: "Registration opened on a Tuesday and sold out the same evening.", de: "Die Anmeldung öffnete an einem Dienstag und war noch am selben Abend voll." }, meta: { en: "54 seats · 28 €", de: "54 Plätze · 28 €" }, record: "lille" },
     { date: { en: "Sat · Apr 18", de: "Sa · 18. Apr." }, title: { en: "Cologne", de: "Köln" }, note: { en: "Cathedral climb and old town tour.", de: "Domaufstieg und Altstadtführung." }, meta: { en: "52 seats · 26 €", de: "52 Plätze · 26 €" } },
     { date: { en: "Sat · Feb 21", de: "Sa · 21. Feb." }, title: { en: "Brussels", de: "Brüssel" }, note: { en: "Comic museum and Grand Place.", de: "Comic-Museum und Grand Place." }, meta: { en: "50 seats · 24 €", de: "50 Plätze · 24 €" } },
   ],
@@ -257,6 +226,7 @@ const STATIC_PAST_SOURCE: Record<string, PastSource[]> = {
 export function staticPast(key: string, locale: Locale): PastRow[] {
   return (STATIC_PAST_SOURCE[key] ?? []).map((row) => ({
     date: row.date[locale],
+    time: row.iso ? Date.parse(row.iso) : undefined,
     title: row.title[locale],
     note: row.note[locale],
     meta: row.meta[locale],
@@ -315,9 +285,10 @@ export function badgeParts(iso: string | null, locale: Locale = "en"): { month: 
 }
 
 export function whereLabel(event: PublicPost): string | null {
-  const spot = event.meetingPoint || event.venue || null;
+  if (event.meetingPoint?.trim()) return event.meetingPoint.trim();
+  const spot = event.venue || event.address || null;
   if (!spot) return null;
-  return event.address ? `${spot}, ${event.address}` : spot;
+  return event.venue && event.address ? `${spot}, ${event.address}` : spot;
 }
 
 export function pastRowFrom(event: PublicPost, locale: Locale = "en"): PastRow & { slug: string; imageUrl: string } {
@@ -343,11 +314,18 @@ export function sortEvents(list: PublicPost[]): PublicPost[] {
   return [...list].sort((a, b) => Date.parse(a.startsAt!) - Date.parse(b.startsAt!));
 }
 
+export function happeningNow(event: PublicPost, now = Date.now()) {
+  return event.isLive && !!event.startsAt && !!event.endsAt &&
+    Date.parse(event.startsAt) <= now && now < Date.parse(event.endsAt);
+}
+
 export function upcomingEvents(events: PublicPost[], now = Date.now()) {
   const seen = new Set<string>();
   return sortEvents(events).filter(event => {
-    if (!event.isLive || event.publicationState !== "live" || !event.startsAt ||
-        !(Date.parse(event.startsAt) >= now) || seen.has(event.slug)) return false;
+    if (!event.isLive || event.publicationState !== "live" || !event.startsAt || seen.has(event.slug)) return false;
+    const start = Date.parse(event.startsAt);
+    if (!Number.isFinite(start)) return false;
+    if (event.eventKind === "trip" ? start <= now : start < now && !happeningNow(event, now)) return false;
     seen.add(event.slug);
     return true;
   });

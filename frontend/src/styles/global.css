@@ -698,12 +698,7 @@ a {
   scroll-margin-top: 6rem;
 }
 
-.contact-hub-hint {
-  padding: 1rem 1.2rem;
-  border-left: 4px solid var(--incas-orange);
-  background: var(--paper-warm);
-  color: var(--ink-soft);
-}
+.contact-hub-hint { color: var(--ink-soft); }
 
 /* ---------- buttons ---------- */
 
@@ -1205,31 +1200,15 @@ a {
   margin-top: 4px;
   text-decoration: none;
   font-weight: 600;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
+  padding-block: 0.4rem;
+  line-height: 1.3;
 }
-
-/* Tiny save-to-calendar (.ics) link under an event chip (design: Calendar.html). */
-.cal-save {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  margin-top: 4px;
-  border: 0;
-  padding: 0;
-  background: transparent;
-  font: inherit;
-  font-size: 0.7rem;
-  font-weight: 600;
-  color: var(--incas-orange-deep);
-  text-decoration: none;
-  cursor: pointer;
-}
-
-.cal-save:hover {
-  text-decoration: underline;
-}
+.cal-chip :is(time, strong, small) { display: block; }
+.cal-chip time { font-variant-numeric: tabular-nums; }
+.cal-chip strong { color: var(--ink); margin-block: 0.15rem; font-size: 0.9rem; }
+.cal-chip small { color: var(--ink-soft); font-weight: 500; font-size: 0.77rem; }
+.cal-chip:hover { text-decoration: underline; }
 
 .agenda-item {
   display: grid;
@@ -1897,14 +1876,11 @@ a {
 }
 
 .event-payment-notice {
-  display: grid;
-  gap: 0.15rem;
-  padding: 0.6rem 0.75rem;
-  border-left: 3px solid var(--incas-orange);
-  background: var(--incas-orange-soft);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.1rem 0.5rem;
   color: var(--ink);
-  border-radius: 0 var(--radius) var(--radius) 0;
-  font-size: 0.88rem;
+  font-size: 0.92rem;
 }
 
 .event-payment-notice span {
@@ -2144,7 +2120,8 @@ a {
 
 /* The public-grid variant keeps its fused, table-like geometry. */
 .cal-grid.is-public-grid {
-  grid-template-rows: 38px repeat(6, 96px);
+  grid-template-rows: 38px;
+  grid-auto-rows: 96px;
   gap: 1px;
   background: var(--line);
   border: 1px solid var(--line);
@@ -2630,17 +2607,13 @@ a {
     padding: 2px 4px;
   }
 
-  /* Compact cells have no room for the save-to-calendar link. */
-  .cal-save {
-    display: none;
-  }
-
   .cal-grid.is-public-grid .cal-cell {
     min-height: 64px;
   }
 
   .cal-grid.is-public-grid {
-    grid-template-rows: 30px repeat(6, 64px);
+    grid-template-rows: 30px;
+    grid-auto-rows: 64px;
   }
 
   .admin-shell {
@@ -2687,7 +2660,8 @@ a {
   }
 
   .cal-grid.is-public-grid {
-    grid-template-rows: 28px repeat(6, 52px);
+    grid-template-rows: 28px;
+    grid-auto-rows: 52px;
   }
 
   .event-map-canvas,
@@ -2716,3 +2690,44 @@ a {
     font-size: 2.25rem;
   }
 }
+
+.language-picker { min-width: 0; align-self: start; }
+.language-search { position: relative; }
+.language-results {
+  position: absolute;
+  inset: 100% 0 auto;
+  z-index: 4;
+  max-height: 11rem;
+  overflow: auto;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  box-shadow: 0 6px 12px rgb(0 0 0 / 15%);
+}
+.language-results button {
+  display: block;
+  width: 100%;
+  text-align: left;
+  background: transparent;
+  color: var(--ink);
+  border: none;
+  padding: 0.55rem;
+  cursor: pointer;
+  font: inherit;
+}
+.language-results button:is(:hover, :focus-visible) {
+  background: var(--incas-orange-soft);
+  color: var(--incas-orange-deep);
+  outline-offset: -3px;
+}
+.language-selection {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding-block: 0.5rem;
+}
+.language-selection .field { flex: 1; min-width: 0; }
+.language-selection .btn { flex: none; }
+.event-facts dd time { display: block; margin-bottom: 0.5rem; }
