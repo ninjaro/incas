@@ -1,11 +1,50 @@
 import { useState, type FormEvent } from "react";
 
 import type { PublicPost } from "../../api/types";
+import { useColorScheme } from "../../appearance/ColorScheme";
+import dayBoat from "./harbour-day.webp";
+import nightBoat from "./harbour-night.webp";
 import { ErrorState, Loading } from "../../components/ui";
 import { useData } from "../../data/DataProviderContext";
 import { useAsync } from "../../hooks/useAsync";
 import { useLocale } from "../../i18n/LocaleContext";
 import { whenLabel } from "../../pages/eventFormats";
+
+// These marks describe a language table, never the nationality of a tutor.
+const flags = new Map([
+  ["polish", "pl"], ["polnisch", "pl"], ["polski", "pl"], ["pl-pl", "pl"],
+  ["italian", "it"], ["italienisch", "it"], ["italiano", "it"], ["it-it", "it"],
+  ["japanese", "jp"], ["japanisch", "jp"], ["日本語", "jp"], ["ja-jp", "jp"],
+  ["de-de", "de"], ["fr-fr", "fr"], ["nl-nl", "nl"],
+]);
+
+export function LanguageHarbour({ languages, de }: { languages: string[]; de: boolean }) {
+  const { dark } = useColorScheme();
+  const tables = new Map<string, string>();
+  for (const raw of languages) {
+    const label = raw.normalize().trim().replace(/\s+/gu, " ");
+    const key = label.toLowerCase();
+    if (label && !tables.has(key)) tables.set(key, label);
+  }
+  if (!tables.size) return null;
+
+  return (
+    <section>
+      <h3>{de ? "Bestätigte Sprachtische" : "Confirmed language tables"}</h3>
+      <ul className="language-harbour">
+        {Array.from(tables, ([key, label]) => (
+          <li key={key}>
+            <span className="harbour-boat" aria-hidden="true">
+              <img src={dark ? nightBoat : dayBoat} alt="" width="96" height="96" loading="lazy" />
+              <span className="harbour-flag" data-flag={flags.get(key) ?? "pennant"} />
+            </span>
+            <bdi>{label}</bdi>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
 
 export function CafeTutors({ event, summaryOnly }: { event: PublicPost; summaryOnly?: boolean }) {
   const { locale } = useLocale();
@@ -31,12 +70,7 @@ export function CafeTutors({ event, summaryOnly }: { event: PublicPost; summaryO
 
   return (
     <>
-      {!!summary.data?.languages.length && <section>
-        <h3>{de ? "Bestätigte Sprachtische" : "Confirmed language tables"}</h3>
-        <ul className="language-harbour">{summary.data.languages.map(language => (
-          <li key={language}><i className="bi bi-flag-fill" aria-hidden="true" /> {language}</li>
-        ))}</ul>
-      </section>}
+      {summary.data && <LanguageHarbour languages={summary.data.languages} de={de} />}
       {!summaryOnly && <>
         <p>{de ? "Für den Besuch ist keine Anmeldung nötig." : "No registration needed to attend."}</p>
         {status === "sent" ? <p role="status">{de ? "Danke! Wir melden uns per E-Mail." : "Thank you! We will contact you by email."}</p> :

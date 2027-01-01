@@ -1592,20 +1592,57 @@ a {
 .language-harbour {
   display: flex;
   flex-wrap: wrap;
-  gap: 1.4rem;
-  padding: 1rem;
+  gap: 1rem;
+  padding: 0 0 1rem;
   list-style: none;
   border-bottom: 4px double var(--ink-soft);
 }
-.language-harbour li { display: grid; justify-items: center; }
-.language-harbour i { color: var(--incas-orange); font-size: 1.6rem; }
-.language-harbour li::after {
-  content: "";
-  width: 4rem;
-  height: 0.6rem;
-  background: var(--ink);
-  clip-path: polygon(0 0, 100% 0, 80% 100%, 20% 100%);
+
+.language-harbour li {
+  min-width: 0;
+  flex: 0 1 7rem;
+  max-width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: .35rem;
+  overflow-wrap: anywhere;
+  text-align: center;
+  font-weight: 600;
 }
+
+.harbour-boat {
+  position: relative;
+  width: min(96px, 100%);
+  aspect-ratio: 1;
+}
+
+.harbour-boat img {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.harbour-flag {
+  position: absolute;
+  left: 56.2%;
+  top: 8.3%;
+  width: 31%;
+  height: 20%;
+  box-shadow: 0 0 0 1px rgb(19 34 41 / 26%);
+}
+
+.harbour-flag[data-flag="pennant"] {
+  background: var(--incas-orange);
+  clip-path: polygon(0 0, 100% 50%, 0 100%);
+}
+
+.harbour-flag[data-flag="pl"] { background: linear-gradient(white 50%, #dc143c 50%); }
+.harbour-flag[data-flag="it"] { background: linear-gradient(90deg, #009246 33%, white 33% 67%, #ce2b37 67%); }
+.harbour-flag[data-flag="jp"] { background: radial-gradient(circle, #bc002d 31%, white 32%); }
+.harbour-flag[data-flag="de"] { background: linear-gradient(black 33%, #d00 33% 67%, #ffce00 67%); }
+.harbour-flag[data-flag="fr"] { background: linear-gradient(90deg, #002654 33%, white 33% 67%, #ed2939 67%); }
+.harbour-flag[data-flag="nl"] { background: linear-gradient(#ae1c28 33%, white 33% 67%, #21468b 67%); }
 
 .capability-chips {
   display: flex;
@@ -2608,12 +2645,14 @@ a {
 
   .admin-sidenav {
     overflow-x: auto;
+    padding-block: 6px;
     flex-wrap: nowrap;
     margin-bottom: 1rem;
   }
 
   .admin-sidenav a,
   .admin-nav-disabled {
+    flex: none;
     white-space: nowrap;
   }
 }

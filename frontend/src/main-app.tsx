@@ -16,6 +16,7 @@ import "./styles/playful.css";
 import "./styles/playful-site.css";
 import "./styles/playful-mobile.css";
 import "./styles/playful-a11y.css";
+import "./styles/atlas.css";
 import "./styles/dark.css";
 
 const container = document.getElementById("root");

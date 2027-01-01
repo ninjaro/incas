@@ -1,0 +1,52 @@
+.shell.theme-parchment {
+  position: relative;
+  isolation: isolate;
+  background: #f6e8ca;
+}
+
+.atlas {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  overflow: clip;
+  pointer-events: none;
+  user-select: none;
+  background:
+    radial-gradient(ellipse 52vw 39rem at 22% 16rem, #fff4d85e, transparent),
+    radial-gradient(ellipse 58vw 60rem at 76% 74rem, #bc773316, transparent);
+}
+
+/* A single cached, stitchable noise tile, independent of the chart sections. */
+.atlas::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: url("./grain.svg");
+  opacity: .065;
+}
+
+.atlas canvas {
+  display: block;
+  width: 100%;
+}
+
+@media (max-width: 1150px) {
+  .atlas canvas { opacity: .66; }
+}
+
+.theme-parchment .landing-hero { background: rgb(241 224 189 / 72%); }
+.theme-parchment .landing-band { background: rgb(222 186 121 / 19%); }
+
+.theme-parchment :is(.field, .radio-panel) :is(input, select, textarea):focus-visible {
+  outline: 2px solid var(--incas-orange-deep);
+  outline-offset: 2px;
+}
+
+.theme-parchment .admin-sidenav a:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: -3px;
+}
+
+@media print, (forced-colors: active) {
+  .atlas { display: none; }
+}
