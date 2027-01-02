@@ -1,8 +1,9 @@
 import { useData } from "../data/DataProviderContext";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { Link, Navigate, useParams } from "react-router-dom";
+import { Link, useParams } from "react-router-dom";
 
+import { NotFound } from "../components/PublicPageState";
 import type { Locale } from "../api/types";
 import { useLocale } from "../i18n/LocaleContext";
 import { archiveFormats } from "./eventFormats";
@@ -116,7 +117,7 @@ function SlideViewer({ title, slides, locale, onClose }: { title: string; slides
 export function EventRecordPage() {
   const { isDemo } = useData();
   const { record: recordId } = useParams();
-  const record = recordId ? EDITION_RECORDS[recordId] : undefined;
+  const record = recordId && Object.hasOwn(EDITION_RECORDS, recordId) ? EDITION_RECORDS[recordId] : undefined;
   const [openDeck, setOpenDeck] = useState<RecordDoc | null>(null);
   const { locale } = useLocale();
   const de = locale === "de";
@@ -128,7 +129,8 @@ export function EventRecordPage() {
     }
   }, [record?.id]);
 
-  if (!isDemo || !record) return <Navigate to="/events/archive" replace />;
+  if (!isDemo || !record) return <NotFound />;
+  const time = new Intl.DateTimeFormat(locale, { hour: "numeric", minute: "2-digit" });
   const fmt = archiveFormats(locale).find((entry) => entry.key === record.formatKey);
 
   return (
@@ -139,10 +141,10 @@ export function EventRecordPage() {
           : `Back to the ${fmt?.title ?? "event"} archive`}
       </Link>
       <header className="ev-hero rec-hero">
-        <p className="hero-coords">{de ? "Vom Team aufbewahrt" : "Kept by the team"} · {record.date}</p>
-        <h1>{record.title}</h1>
-        <p>{record.intro}</p>
-        <p className="rec-meta">{record.meta}</p>
+        <p className="hero-coords">{de ? "Vom Team aufbewahrt" : "Kept by the team"} · {record.date[locale]}</p>
+        <h1>{record.title[locale]}</h1>
+        <p>{record.intro[locale]}</p>
+        <p className="rec-meta">{record.meta[locale]}</p>
       </header>
 
       {record.photos.length ? (
@@ -152,8 +154,8 @@ export function EventRecordPage() {
             {record.photos.map((photo, index) => (
               <figure className="rec-photo" key={photo.src + index}>
                 <span className="tape" aria-hidden="true" />
-                <img src={assetUrl(photo.src) ?? photo.src} alt={photo.caption} loading="lazy" />
-                <figcaption>{photo.caption}</figcaption>
+                <img src={assetUrl(photo.src) ?? photo.src} alt={photo.caption[locale]} loading="lazy" />
+                <figcaption>{photo.caption[locale]}</figcaption>
               </figure>
             ))}
           </div>
@@ -165,9 +167,9 @@ export function EventRecordPage() {
           <h2 className="rec-heading"><span className="rec-no">N° 02</span> {de ? "Das Protokoll" : "The protocol"}</h2>
           <div className="rec-protocol">
             {record.protocol.map((step) => (
-              <div className="rec-step" key={step.time + step.what}>
-                <span className="rec-step-time">{step.time}</span>
-                <span className="rec-step-what">{step.what}</span>
+              <div className="rec-step" key={step.time + step.what[locale]}>
+                <span className="rec-step-time">{time.format(new Date(`2000-01-01T${step.time}`))}</span>
+                <span className="rec-step-what">{step.what[locale]}</span>
               </div>
             ))}
           </div>
@@ -178,7 +180,7 @@ export function EventRecordPage() {
         <section className="rec-section" aria-label={de ? "Gerichte" : "The food"}>
           <h2 className="rec-heading"><span className="rec-no">N° 03</span> {de ? "Die Gerichte" : "The food"}</h2>
           <div className="rec-dishes">
-            {record.dishes.map((dish) => <article className="rec-dish" key={dish.name}><h3>{dish.name}</h3><p>{dish.note}</p></article>)}
+            {record.dishes.map((dish) => <article className="rec-dish" key={dish.name}><h3>{dish.name}</h3><p>{dish.note[locale]}</p></article>)}
           </div>
         </section>
       ) : null}
@@ -192,8 +194,8 @@ export function EventRecordPage() {
                 <>
                   <i className={`bi ${DOC_ICON[doc.type] ?? "bi-file-earmark"}`} aria-hidden="true" />
                   <span className="rec-doc-body">
-                    <strong>{doc.title}</strong>
-                    <span>{doc.info}</span>
+                    <strong>{doc.title[locale]}</strong>
+                    <span>{doc.info[locale]}</span>
                   </span>
                   {doc.slides ? (
                     <span className="rec-doc-open">{de ? "Folien ansehen" : "View the slides"} <i className="bi bi-arrow-right" aria-hidden="true" /></span>
@@ -202,11 +204,11 @@ export function EventRecordPage() {
                 </>
               );
               return doc.slides ? (
-                <button type="button" className="rec-doc is-openable" key={doc.title} onClick={() => setOpenDeck(doc)}>
+                <button type="button" className="rec-doc is-openable" key={doc.title[locale]} onClick={() => setOpenDeck(doc)}>
                   {inner}
                 </button>
               ) : (
-                <div className="rec-doc" key={doc.title}>{inner}</div>
+                <div className="rec-doc" key={doc.title[locale]}>{inner}</div>
               );
             })}
           </div>
@@ -219,7 +221,7 @@ export function EventRecordPage() {
       ) : null}
 
       {openDeck?.slides ? (
-        <SlideViewer title={openDeck.title} slides={openDeck.slides} locale={locale} onClose={() => setOpenDeck(null)} />
+        <SlideViewer title={openDeck.title[locale]} slides={openDeck.slides} locale={locale} onClose={() => setOpenDeck(null)} />
       ) : null}
     </>
   );

@@ -1,5 +1,9 @@
 import type { Locale } from "../api/types";
 
+export function sectionPath(pathname: string) {
+  return pathname.replace(/\/+$/, "") || "/";
+}
+
 type LocalizedText = Record<Locale, string>;
 
 export type AboutSectionItem = {

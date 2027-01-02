@@ -47,7 +47,7 @@ export function LanguageHarbour({ languages, de }: { languages: string[]; de: bo
 
   return (
     <section>
-      <h3>{de ? "Bestätigte Sprachtische" : "Confirmed language tables"}</h3>
+      <h2>{de ? "Bestätigte Sprachtische" : "Confirmed language tables"}</h2>
       <ul className="language-harbour">
         {Array.from(tables, ([key, label]) => (
           <li key={key}>

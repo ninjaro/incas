@@ -1,3 +1,5 @@
+import { NotFound, PageLoadError } from "../components/PublicPageState";
+import { Loading } from "../components/ui";
 import { Coordinates } from "../components/SectionLinks";
 import { useEventClock } from "../hooks/useEventClock";
 import { acceptsApplications, registrationLink } from "../domain/registration";
@@ -31,9 +33,9 @@ const ALIASES: Record<string, string> = {
   karaoke: "karaoke-night",
 };
 
-function formatFromParam(param: string | null, formats: Format[]): Format {
-  const key = ALIASES[param ?? ""] ?? param ?? "";
-  return formats.find((fmt) => fmt.key === key) ?? formats.find((fmt) => fmt.key === "country-evening")!;
+function formatFromParam(param: string | null, formats: Format[]) {
+  const key = param ? ALIASES[param] ?? param : "country-evening";
+  return formats.find(fmt => fmt.key === key);
 }
 
 type ArchRow = {
@@ -75,10 +77,13 @@ export function EventArchivePage() {
 
   useEffect(() => {
     window.scrollTo({ top: 0 });
-  }, [fmt.key]);
+  }, [fmt?.key]);
 
-  const events = posts.data?.events ?? [];
-  const next = nextEventFor(fmt, events);
+  if (!fmt) return <NotFound />;
+  if (posts.loading) return <Loading />;
+  if (posts.error || !posts.data) return <PageLoadError retry={posts.reload} />;
+  const event = nextEventFor(fmt, posts.data.events);
+  const next = event && data.isDemo ? localizeDemoEvent(event, locale) : event;
   const archived = posts.data?.archivedEvents ?? [];
   const rows = rowsFor(fmt, data.isDemo ? archived.map(event => localizeDemoEvent(event, locale)) : archived, locale, data.isDemo);
   const badge = badgeParts(next?.startsAt ?? null, locale);
@@ -123,6 +128,7 @@ export function EventArchivePage() {
           <span className="count">{de ? `${rows.length} Ausgaben festgehalten` : `${rows.length} editions on record`}</span>
         </div>
         <div className="arch-list">
+          {!rows.length && <p>{de ? "Noch keine vergangenen Treffen in diesem Archiv." : "No past meetings in this archive yet."}</p>}
           {rows.map((row, index) => {
             const inner = (
               <>

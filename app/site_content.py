@@ -17,7 +17,7 @@ SITE_UI = {
         "nav.karaoke": "Karaoke",
         "nav.team": "Team",
         "content.not_found_title": "Page not found",
-        "content.not_found_body": "The page you are looking for does not exist.",
+        "content.not_found_body": "The link may be out of date.",
         "content.error_title": "Something went wrong",
         "content.error_body": "Please try again later.",
         "aria.main_nav": "Main navigation",
@@ -48,7 +48,7 @@ SITE_UI = {
         "nav.karaoke": "Karaoke",
         "nav.team": "Team",
         "content.not_found_title": "Seite nicht gefunden",
-        "content.not_found_body": "Die gesuchte Seite existiert nicht.",
+        "content.not_found_body": "Der Link ist vielleicht veraltet.",
         "content.error_title": "Etwas ist schiefgelaufen",
         "content.error_body": "Bitte versuche es später erneut.",
         "aria.main_nav": "Hauptnavigation",
@@ -370,16 +370,10 @@ SITE_PAGES = {
             "title": "Team Meetings",
             "image": "img/site/team-meetings.webp",
             "body_html": """
-<section class="vstack gap-4">
-    <p class="lead mb-0">
-        We meet once a week with the active team members from INCAS in order to exchange relevant information and determine the progress of all work groups. If you are interested in joining our team, just come to one of our regular meetings where you can find out more about who we are and what exactly we are doing.
-    </p>
-    <div class="p-4 border-start border-4 border-primary bg-body-tertiary rounded-2">
-        <p class="mb-0">
-            The weekly meeting of the INCAS team takes place on <strong class="text-primary-emphasis">Tuesdays, usually at 7:00 p.m., sometimes at 7:30 p.m.</strong> in the <strong>INCAS office at Humboldt-Haus (first floor)</strong> and is open to everyone. If you have any questions about the team meeting do not hesitate to contact us.
-        </p>
-    </div>
-</section>
+<p>Curious about joining INCAS? Come to a Tuesday meeting and see what we’re planning. No sign-up needed.</p>
+<p><strong>Tuesdays · usually 7 PM, sometimes 7:30 PM</strong></p>
+<p>INCAS office · first floor (1. OG), Humboldt-Haus, Pontstraße 41</p>
+<p><a href="/contact?form=general">Ask the team</a></p>
 """.strip(),
         },
         "board_game_nights": {
@@ -438,152 +432,48 @@ SITE_PAGES = {
                 },
             },
             "body_html": """
-<section class="vstack gap-3">
-    <p class="lead mb-0">
-        Our <strong>International Breakfast</strong> is a monthly buffet which lets you have a relaxed and fun start into the day while meeting new people from all over the world. It usually takes place on a Saturday.
-    </p>
-    <p class="mb-0">
-        Depending on the event we may serve dishes from foreign countries, or sometimes even Germany. Past events from this year include Turkish and Peruvian breakfasts.
-    </p>
-    <p class="mb-0">
-        For exact dates, registration and more detailed information you can check out the website, <a class="link-primary" title="Facebook Website INCAS Aachen" href="https://www.facebook.com/INCASAachen/" target="_blank" rel="noopener">Facebook</a>, <a class="link-primary" title="INCAS Instagram Page" href="https://www.instagram.com/incas_aachen/" target="_blank" rel="noopener">Instagram</a> or ask us on the International Tuesday events.
-    </p>
-    <p class="mb-0 fw-semibold text-body-emphasis">We're looking forward to seeing you.</p>
-</section>
+<p>Meet students from around the world over a Saturday buffet prepared by the INCAS team. Each breakfast explores the food of a different country or culture.</p>
+<p>Sign up in advance. Check the event page for the deposit, available places and registration details.</p>
+<p>Would you like to share a breakfast tradition? Suggest a theme below.</p>
 """.strip(),
         },
         "international_weekend": {
             "title": "International Weekend",
             "image": "img/site/international-weekend.webp",
             "body_html": """
-<section class="vstack gap-4">
-    <div>
-        <h2 class="h3 text-body-emphasis">Explore beyond Aachen</h2>
-        <p class="lead mb-3">You are new in Aachen, want to explore the surroundings, make new friends and learn more about German culture and history?</p>
-        <p class="mb-0">Then you should join us on an <strong>INCAS Weekend</strong>. Once a month, INCAS offers a day trip to a city or sight in Germany, Belgium, the Netherlands, France or Luxembourg.</p>
-    </div>
-
-    <div class="p-4 border-start border-4 border-primary bg-body-tertiary rounded-2">
-        <h3 class="h5 mb-2">What to expect</h3>
-        <p class="mb-2">Our trips usually include a guided city tour, a museum visit or another local sight. Past destinations include Luxembourg, the underground caves in Maastricht and the Drachenfels near Bonn.</p>
-        <p class="mb-0">Every month brings a different destination.</p>
-    </div>
-
-    <section>
-        <h2 class="h4 text-primary-emphasis">Registration and cost</h2>
-        <p class="mb-0">Each trip is announced in advance on our website and social media channels. The current ticket price, capacity and registration details are listed with the event announcement.</p>
-    </section>
-
-    <section>
-        <h2 class="h4 text-body-emphasis">FAQ</h2>
-        <div class="accordion" id="international-weekend-faq-en">
-            <div class="accordion-item">
-                <h3 class="accordion-header">
-                    <button class="accordion-button" type="button" data-bs-toggle="collapse" data-bs-target="#international-weekend-faq-en-1" aria-expanded="true" aria-controls="international-weekend-faq-en-1">When are the trips?</button>
-                </h3>
-                <div id="international-weekend-faq-en-1" class="accordion-collapse collapse show" data-bs-parent="#international-weekend-faq-en">
-                    <div class="accordion-body">The trips are on a Saturday, once a month. The specific date is announced about two to three weeks before the trip.</div>
-                </div>
-            </div>
-            <div class="accordion-item">
-                <h3 class="accordion-header">
-                    <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#international-weekend-faq-en-2" aria-expanded="false" aria-controls="international-weekend-faq-en-2">How can I register?</button>
-                </h3>
-                <div id="international-weekend-faq-en-2" class="accordion-collapse collapse" data-bs-parent="#international-weekend-faq-en">
-                    <div class="accordion-body">Register through the contact or registration link provided in the event description.</div>
-                </div>
-            </div>
-            <div class="accordion-item">
-                <h3 class="accordion-header">
-                    <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#international-weekend-faq-en-3" aria-expanded="false" aria-controls="international-weekend-faq-en-3">Can I register friends?</button>
-                </h3>
-                <div id="international-weekend-faq-en-3" class="accordion-collapse collapse" data-bs-parent="#international-weekend-faq-en">
-                    <div class="accordion-body">You can register only one person, either yourself or one friend. Groups cannot be registered by one person; everyone needs to register individually.</div>
-                </div>
-            </div>
-            <div class="accordion-item">
-                <h3 class="accordion-header">
-                    <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#international-weekend-faq-en-4" aria-expanded="false" aria-controls="international-weekend-faq-en-4">Which language are the guided tours in?</button>
-                </h3>
-                <div id="international-weekend-faq-en-4" class="accordion-collapse collapse" data-bs-parent="#international-weekend-faq-en">
-                    <div class="accordion-body">Guided tours are usually in English. Museums may offer audio guides in German, Spanish, French or other languages, but we cannot guarantee availability.</div>
-                </div>
-            </div>
-            <div class="accordion-item">
-                <h3 class="accordion-header">
-                    <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#international-weekend-faq-en-5" aria-expanded="false" aria-controls="international-weekend-faq-en-5">Who can participate?</button>
-                </h3>
-                <div id="international-weekend-faq-en-5" class="accordion-collapse collapse" data-bs-parent="#international-weekend-faq-en">
-                    <div class="accordion-body">Students of RWTH Aachen and FH Aachen, German-course students at the Sprachenakademie, and PhD students can participate.</div>
-                </div>
-            </div>
-            <div class="accordion-item">
-                <h3 class="accordion-header">
-                    <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#international-weekend-faq-en-6" aria-expanded="false" aria-controls="international-weekend-faq-en-6">Do you offer multi-day tours?</button>
-                </h3>
-                <div id="international-weekend-faq-en-6" class="accordion-collapse collapse" data-bs-parent="#international-weekend-faq-en">
-                    <div class="accordion-body">We usually offer day trips only. If an exceptional multi-day tour is planned, we will announce it as early as possible.</div>
-                </div>
-            </div>
-        </div>
-    </section>
-
-    <section>
-        <h2 class="h4 text-primary-emphasis">Questions?</h2>
-        <p class="mb-0">Contact us through our <a class="link-primary" href="/contacts">contacts page</a>. We are looking forward to seeing you soon.</p>
-    </section>
-</section>
+<p>Explore a city or a local landmark in Germany, Belgium, the Netherlands, France or Luxembourg. We travel together from Aachen, usually by train. Past trips included the caves in Maastricht and the Drachenfels near Bonn.</p>
+<h2 class="accordion-question">When are the trips?</h2>
+<p class="accordion-answer">Usually one Saturday a month. Check the trip page for the date, transport, price and meeting point.</p>
+<h2 class="accordion-question">How do I get a place?</h2>
+<p class="accordion-answer">Register on the trip page. Places are assigned in order of registration. If the trip is full, you can join the waiting list.</p>
+<h2 class="accordion-question">Can I register friends?</h2>
+<p class="accordion-answer">Each person needs a separate registration. You can register yourself or one friend, not a group.</p>
+<h2 class="accordion-question">Which language are the guided tours in?</h2>
+<p class="accordion-answer">Usually English. Some museums also offer audio guides in other languages.</p>
+<h2 class="accordion-question">Who can participate?</h2>
+<p class="accordion-answer">Students at RWTH Aachen and FH Aachen, German-course students at the Sprachenakademie and PhD students.</p>
+<h2 class="accordion-question">Do you offer multi-day tours?</h2>
+<p class="accordion-answer">We usually offer day trips. We’ll announce any longer trips in advance.</p>
+<p>Other questions? <a href="/contact?form=general">Contact us</a>.</p>
 """.strip(),
         },
         "cafe_lingua": {
             "title": "Café Lingua",
             "image": "img/site/cafe-lingua.webp",
             "body_html": """
-<section class="vstack gap-4">
-    <div>
-        <h2 class="h3 text-body-emphasis">Practice languages together</h2>
-        <p class="lead mb-3">Foreign languages are best learned by practicing, having intercultural conversations and having fun.</p>
-        <p class="mb-0">Our <strong>Café Lingua</strong> gives you a relaxed place to do exactly that.</p>
-    </div>
-
-    <div class="p-4 border-start border-4 border-primary bg-body-tertiary rounded-2">
-        <h3 class="h5 mb-2">How it works</h3>
-        <p class="mb-0">Café Lingua takes place monthly, usually in the second week. You can meet students with different native languages, join language tables, ask questions and practise in a friendly setting.</p>
-    </div>
-
-    <section>
-        <h2 class="h4 text-primary-emphasis">Language Tandem and Café Lingua</h2>
-        <p class="mb-0">You do not need to be registered for our <a class="link-primary" href="/offers/language-tandem">Language Tandem</a> to join. The more you practice, the better. If you are looking for someone to practice with individually, you may even find a tandem partner here.</p>
-    </section>
-
-    <section>
-        <h2 class="h4 text-primary-emphasis">Current dates</h2>
-        <p class="mb-0">Current events can always be found in our <a class="link-primary" href="/events">event calendar</a>. Have a seat: it is time for Café Lingua.</p>
-    </section>
-</section>
+<h2 class="h3">Practise languages together</h2>
+<p>Choose a table, join the conversation and switch languages whenever you like. No registration is needed to attend. To host a language table, open the event for your date.</p>
+<p>Prefer to practise with one partner? Try our <a href="/offers/language-tandem">Language Tandem</a>.</p>
+<p>See all dates in the <a href="/events">event calendar</a>.</p>
 """.strip(),
         },
         "incas_active": {
             "title": "INCAS Active",
             "image": "img/site/incas-active.webp",
             "body_html": """
-<section class="vstack gap-4">
-    <div>
-        <h2 class="h3 text-body-emphasis">Activities with the INCAS team</h2>
-        <p class="lead mb-3">Apart from the many activities we offer for students in Aachen, we also organize activities for our team.</p>
-        <p class="mb-0">These range from team-building events to simply having a good time together. They help us get to know each other better and continue developing as a team.</p>
-    </div>
-
-    <div class="p-4 border-start border-4 border-primary bg-body-tertiary rounded-2">
-        <h3 class="h5 mb-2">Examples</h3>
-        <p class="mb-0">Hiking trips, festivals, barbecues, ice cream in the park, escape rooms and similar activities are all possible. Team members can suggest new ideas through an online form.</p>
-    </div>
-
-    <section>
-        <h2 class="h4 text-primary-emphasis">Join the team</h2>
-        <p class="mb-0">If you want to take part in these activities too, join our team. We are looking forward to meeting you and welcoming new members.</p>
-    </section>
-</section>
+<h2 class="h3">Activities with the INCAS team</h2>
+<p>We also plan activities just for our volunteers. Hiking trips, barbecues, escape rooms and ice cream in the park give us time to get to know each other outside our working groups.</p>
+<p>Interested in joining? Come to one of our <a href="/about/team-meetings">team meetings</a>.</p>
 """.strip(),
         },
         "country_evening": {
@@ -634,10 +524,8 @@ SITE_PAGES = {
     </div>
 
     <div class="p-4 border-start border-4 border-primary bg-body-tertiary rounded-2">
-        <h3 class="h5 mb-2">When and where does it take place?</h3>
-        <p class="mb-1"><strong class="text-primary-emphasis">Tuesday evenings, usually starting at 8 pm on the lower ground floor</strong></p>
-        <p class="mb-0">Check the event calendar for the next confirmed date and format.</p>
-        <p class="mb-0">Humboldt-Haus, Pontstraße 41</p>
+        <h3 class="h5 mb-2">When and where?</h3>
+        <p>Tuesdays from 8 PM on the lower ground floor of Humboldt-Haus (UG), Pontstraße 41. Drop in any time during the evening.</p>
     </div>
 
     <div>
@@ -690,91 +578,14 @@ SITE_PAGES = {
                 "type": "language_tandem",
             },
             "body_html": """
-<section class="vstack gap-4">
-    <div>
-        <h2 class="h3 text-body-emphasis">In a language tandem or Sprachtandem partnership</h2>
-        <p class="lead mb-3">Learning a language just from books is not only boring, but it will never achieve the desired result. What really helps is active talking.</p>
-        <p class="mb-0">If you are looking for a suitable tandem partner to have actual conversations in a certain language, we can help you to find someone. That way you can practice together and learn from each other while having much more fun.</p>
-    </div>
-
-    <div class="p-4 border-start border-4 border-primary bg-body-tertiary rounded-2">
-        <p class="mb-2">To <strong>register for the Sprachtandem</strong>, complete the application form.</p>
-        <a class="btn btn-primary" href="/tandem">Go to Sprachtandem form</a>
-    </div>
-
-    <p class="mb-0">More than <strong class="text-primary-emphasis">300</strong> participants are matched each year.</p>
-
-    <section>
-        <h2 class="h4 text-primary-emphasis">Or speak with many people</h2>
-        <p>The Café Lingua is an international, multilingual café, where you can sit together, have a coffee, tea or beer while practicing the languages you like. Here people interested in languages come together.</p>
-    </section>
-
-    <section>
-        <h2 class="h4 text-primary-emphasis">Other possibilities</h2>
-        <p>Especially for those among you interested in the French culture and language the French-German Cultural Institute offers a variety of classes and other programmes in French and German. You can find the homepage with <a class="link-primary" title="Institut Francais Homepage" href="https://www.institutfrancais.de/de/aachen" target="_blank" rel="noopener">this link</a>.</p>
-    </section>
-
-    <section>
-        <h2 class="h4 text-primary-emphasis">What exactly is a Sprachtandem?</h2>
-        <p>The idea is to bring two persons with different native languages together so that they can learn from each other.</p>
-        <p>It entirely depends on you how you plan your meetings. You can either do some grammar or you can simply have interesting discussions with your partner about films, books or your activities during the last weekend. At the same time you will be able to extend your cultural horizon and to get in touch with nice people.</p>
-        <p class="mb-0">Here you can apply your knowledge acquired in classroom lessons in real life.</p>
-    </section>
-
-    <section>
-        <h2 class="h4 text-body-emphasis">How does this whole thing actually work?</h2>
-        <ol class="list-group list-group-numbered">
-            <li class="list-group-item">
-                <div class="fw-semibold text-body-emphasis">Registration</div>
-                <p class="mb-0">If you are looking for a language exchange partner, you will first of all have to fill in the <a class="link-primary" href="/tandem">Sprachtandem form</a>. Please take care to only check those languages you feel confident teaching, respectively those you want to learn. You can mention your other languages in the comments section. This allows us to assign you the right tandem.</p>
-            </li>
-            <li class="list-group-item">
-                <div class="fw-semibold text-body-emphasis">How INCAS finds a language exchange partner for you</div>
-                <p class="mb-0">As soon as we find a partner for you, we will send you his/her information. It will be up to you to get in touch with each other.</p>
-            </li>
-            <li class="list-group-item">
-                <div class="fw-semibold text-body-emphasis">As soon as you have found a partner</div>
-                <p class="mb-0">It is entirely up to you on how you do your language exchange. It might be helpful if you choose an activity that provides you with enough topics to talk about: cooking typical dishes, going out or also just plain grammar studies.</p>
-            </li>
-        </ol>
-    </section>
-
-    <section>
-        <h2 class="h4 text-body-emphasis">Any Questions?</h2>
-        <div class="accordion" id="language-tandem-faq-en">
-            <div class="accordion-item">
-                <h3 class="accordion-header">
-                    <button class="accordion-button" type="button" data-bs-toggle="collapse" data-bs-target="#language-tandem-faq-en-1" aria-expanded="true" aria-controls="language-tandem-faq-en-1">What do you do if the language exchange does not really work?</button>
-                </h3>
-                <div id="language-tandem-faq-en-1" class="accordion-collapse collapse show" data-bs-parent="#language-tandem-faq-en">
-                    <div class="accordion-body">In this case, please contact us and we will help you to find a new partner.</div>
-                </div>
-            </div>
-            <div class="accordion-item">
-                <h3 class="accordion-header">
-                    <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#language-tandem-faq-en-2" aria-expanded="false" aria-controls="language-tandem-faq-en-2">You might think that your language knowledge does not suffice?</button>
-                </h3>
-                <div id="language-tandem-faq-en-2" class="accordion-collapse collapse" data-bs-parent="#language-tandem-faq-en">
-                    <div class="accordion-body">Don't worry, you can still apply and get a partner even though your level of proficiency is not that high. If you are interested in meeting someone from a different country who speaks a different language, e.g. Chinese, then you have the possibility simply get in touch through more of a cultural exchange.</div>
-                </div>
-            </div>
-            <div class="accordion-item">
-                <h3 class="accordion-header">
-                    <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#language-tandem-faq-en-3" aria-expanded="false" aria-controls="language-tandem-faq-en-3">You would like to share your Sprachtandem experience?</button>
-                </h3>
-                <div id="language-tandem-faq-en-3" class="accordion-collapse collapse" data-bs-parent="#language-tandem-faq-en">
-                    <div class="accordion-body">Send us an email. We will publish the most interesting reports in order to give a better overview of the possible varieties of the programme and to encourage more people to start a tandem.</div>
-                </div>
-            </div>
-        </div>
-    </section>
-
-    <section>
-        <h2 class="h4 text-primary-emphasis">Contact</h2>
-        <p>If you have any further questions regarding our language offers just send us an email through our <a class="link-primary" href="/contact-form">contact form</a>.</p>
-        <p class="mb-0">We are looking forward to hearing from you,<br>your INCAS Team</p>
-    </section>
-</section>
+<p>Practise a language with a partner and help them learn one you speak. You decide when and where to meet.</p>
+<a class="btn btn-primary" href="/tandem">Apply for a tandem</a>
+<h2 class="accordion-question">Can I join as a beginner?</h2>
+<p class="accordion-answer">Yes. Tell us which language you’d like to practise and which ones you can help with.</p>
+<h2 class="accordion-question">What if we’re not a good match?</h2>
+<p class="accordion-answer"><a href="/contact?form=general">Get in touch</a> and we’ll help you look for another partner.</p>
+<h2 class="accordion-question">Prefer a group?</h2>
+<p class="accordion-answer">Join a language table at <a href="/offers/cafe-lingua">Café Lingua</a>.</p>
 """.strip(),
         },
         "impressum": {
@@ -1015,16 +826,10 @@ SITE_PAGES = {
             "title": "Teamtreffen",
             "image": "img/site/team-meetings.webp",
             "body_html": """
-<section class="vstack gap-4">
-    <p class="lead mb-0">
-        Einmal in der Woche treffen sich die aktiven INCAS Mitglieder, um sich auszutauschen, über die Aufgaben der Arbeitsgruppen zu berichten und neue Events zu planen. Wenn du Lust hast, bei INCAS mitzumachen und Teil unseres Teams zu werden, komm einfach bei unserem wöchentlichen Teamtreffen vorbei und du kannst mehr über unsere Arbeit und das Team erfahren.
-    </p>
-    <div class="p-4 border-start border-4 border-primary bg-body-tertiary rounded-2">
-        <p class="mb-0">
-            Unser Teamtreffen findet jeden <strong class="text-primary-emphasis">Dienstag, meist um 19:00 Uhr, gelegentlich um 19:30 Uhr</strong> im <strong>INCAS Büro im Humboldt-Haus (1. OG)</strong> statt. Solltest du vorab Fragen zu unserer Arbeit oder unserem Teamtreffen haben, schreib uns einfach eine E-Mail.
-        </p>
-    </div>
-</section>
+<p>Du möchtest bei INCAS mitmachen? Komm dienstags zum Teamtreffen und schau, was wir planen. Eine Anmeldung ist nicht nötig.</p>
+<p><strong>Dienstags · meist um 19 Uhr, manchmal um 19:30 Uhr</strong></p>
+<p>INCAS-Büro · 1. OG, Humboldt-Haus, Pontstraße 41</p>
+<p><a href="/contact?form=general">Schreib uns</a></p>
 """.strip(),
         },
         "board_game_nights": {
@@ -1083,152 +888,48 @@ SITE_PAGES = {
                 },
             },
             "body_html": """
-<section class="vstack gap-3">
-    <p class="lead mb-0">
-        Unser <strong>Internationales Frühstück</strong> ist ein monatlich stattfindendes Büffet, das dir einen entspannten und fröhlichen Start in den Tag erlaubt. Gleichzeitig hast du die Möglichkeit neue Menschen aus aller Welt zu treffen. Die Veranstaltung findet normalerweise an einem Samstag statt.
-    </p>
-    <p class="mb-0">
-        Gegen eine kleine Aufwandsentschädigung kannst du so viel essen wie du magst oder so lange noch etwas da ist. Je nach Veranstaltung bieten wir Spezialitäten aus anderen Ländern oder ein eher typisch deutsches Frühstück mit, z.B., frischen Brötchen, Butter, Käse und Aufschnitt, Müsli, Joghurt, Obst, Saft, Kaffee und Tee.
-    </p>
-    <p class="mb-0">
-        Für genaue Informationen schau auf dieser Website, <a class="link-primary" title="Facebook Website INCAS Aachen" href="https://www.facebook.com/INCASAachen/" target="_blank" rel="noopener">Facebook</a> oder <a class="link-primary" title="INCAS Instagram Page" href="https://www.instagram.com/incas_aachen/" target="_blank" rel="noopener">Instagram</a> oder frag uns einfach bei einem Internationalen Dienstag.
-    </p>
-    <p class="mb-0 fw-semibold text-body-emphasis">Wir freuen uns auf dich!</p>
-</section>
+<p>Lerne beim Samstagsbuffet des INCAS-Teams Studierende aus aller Welt kennen. Bei jedem Frühstück entdecken wir die Küche eines anderen Landes oder einer anderen Kultur.</p>
+<p>Melde dich vorher an. Infos zur Kaution, zu freien Plätzen und zur Anmeldung findest du beim jeweiligen Termin.</p>
+<p>Du möchtest eine Frühstückstradition vorstellen? Schlag uns unten ein Thema vor.</p>
 """.strip(),
         },
         "international_weekend": {
             "title": "Internationales Wochenende",
             "image": "img/site/international-weekend.webp",
             "body_html": """
-<section class="vstack gap-4">
-    <div>
-        <h2 class="h3 text-body-emphasis">Aachen und Umgebung entdecken</h2>
-        <p class="lead mb-3">Du bist neu in Aachen, möchtest die Umgebung erkunden, neue Freunde finden und mehr über Kultur und Geschichte erfahren?</p>
-        <p class="mb-0">Dann solltest du uns auf ein <strong>Internationales Wochenende</strong> begleiten. INCAS organisiert einmal monatlich einen Tagestrip in eine Stadt oder zu einer Sehenswürdigkeit in Deutschland, Belgien, den Niederlanden oder Luxemburg.</p>
-    </div>
-
-    <div class="p-4 border-start border-4 border-primary bg-body-tertiary rounded-2">
-        <h3 class="h5 mb-2">Was dich erwartet</h3>
-        <p class="mb-2">Unsere Trips enthalten normalerweise eine Stadtführung, eine Führung in einem Museum oder den Besuch einer Sehenswürdigkeit. Wir haben schon Luxemburg besucht, die Untergrundhöhlen in Maastricht besichtigt und sind auf den Drachenfels nahe Bonn gewandert.</p>
-        <p class="mb-0">Jeden Monat bieten wir ein anderes Ziel an.</p>
-    </div>
-
-    <section>
-        <h2 class="h4 text-primary-emphasis">Anmeldung und Kosten</h2>
-        <p class="mb-0">Jede Tour wird im Voraus auf unserer Website und über unsere Social-Media-Kanäle angekündigt. Den aktuellen Ticketpreis, die Kapazität und alle Anmeldeinformationen findest du bei der Eventbeschreibung.</p>
-    </section>
-
-    <section>
-        <h2 class="h4 text-body-emphasis">FAQ</h2>
-        <div class="accordion" id="international-weekend-faq-de">
-            <div class="accordion-item">
-                <h3 class="accordion-header">
-                    <button class="accordion-button" type="button" data-bs-toggle="collapse" data-bs-target="#international-weekend-faq-de-1" aria-expanded="true" aria-controls="international-weekend-faq-de-1">Wann finden die Fahrten statt?</button>
-                </h3>
-                <div id="international-weekend-faq-de-1" class="accordion-collapse collapse show" data-bs-parent="#international-weekend-faq-de">
-                    <div class="accordion-body">Die Fahrten finden monatlich an einem Samstag statt. Das genaue Datum wird zwei bis drei Wochen vorher bekanntgegeben.</div>
-                </div>
-            </div>
-            <div class="accordion-item">
-                <h3 class="accordion-header">
-                    <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#international-weekend-faq-de-2" aria-expanded="false" aria-controls="international-weekend-faq-de-2">Wie kann ich mich anmelden?</button>
-                </h3>
-                <div id="international-weekend-faq-de-2" class="accordion-collapse collapse" data-bs-parent="#international-weekend-faq-de">
-                    <div class="accordion-body">Du meldest dich über den Kontakt oder Link an, der in der Eventbeschreibung angegeben ist.</div>
-                </div>
-            </div>
-            <div class="accordion-item">
-                <h3 class="accordion-header">
-                    <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#international-weekend-faq-de-3" aria-expanded="false" aria-controls="international-weekend-faq-de-3">Kann ich auch Freunde anmelden?</button>
-                </h3>
-                <div id="international-weekend-faq-de-3" class="accordion-collapse collapse" data-bs-parent="#international-weekend-faq-de">
-                    <div class="accordion-body">Jeder kann nur eine Person anmelden, also entweder sich selbst oder einen Freund. Gruppen können nicht von einer Person angemeldet werden.</div>
-                </div>
-            </div>
-            <div class="accordion-item">
-                <h3 class="accordion-header">
-                    <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#international-weekend-faq-de-4" aria-expanded="false" aria-controls="international-weekend-faq-de-4">In welcher Sprache sind die Führungen?</button>
-                </h3>
-                <div id="international-weekend-faq-de-4" class="accordion-collapse collapse" data-bs-parent="#international-weekend-faq-de">
-                    <div class="accordion-body">Die Führungen sind normalerweise auf Englisch. In Museen kann es Audioguides in Deutsch, Spanisch, Französisch oder weiteren Sprachen geben, aber das können wir nicht garantieren.</div>
-                </div>
-            </div>
-            <div class="accordion-item">
-                <h3 class="accordion-header">
-                    <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#international-weekend-faq-de-5" aria-expanded="false" aria-controls="international-weekend-faq-de-5">Wer darf teilnehmen?</button>
-                </h3>
-                <div id="international-weekend-faq-de-5" class="accordion-collapse collapse" data-bs-parent="#international-weekend-faq-de">
-                    <div class="accordion-body">Studierende der RWTH Aachen und FH Aachen, Teilnehmende an Kursen der Sprachenakademie und Doktorandinnen und Doktoranden können teilnehmen.</div>
-                </div>
-            </div>
-            <div class="accordion-item">
-                <h3 class="accordion-header">
-                    <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#international-weekend-faq-de-6" aria-expanded="false" aria-controls="international-weekend-faq-de-6">Gibt es Mehrtagesfahrten?</button>
-                </h3>
-                <div id="international-weekend-faq-de-6" class="accordion-collapse collapse" data-bs-parent="#international-weekend-faq-de">
-                    <div class="accordion-body">Wir bieten normalerweise Tagesfahrten an. Falls ausnahmsweise eine Mehrtagesfahrt geplant ist, informieren wir euch rechtzeitig.</div>
-                </div>
-            </div>
-        </div>
-    </section>
-
-    <section>
-        <h2 class="h4 text-primary-emphasis">Noch Fragen?</h2>
-        <p class="mb-0">Kontaktiere uns einfach über unsere <a class="link-primary" href="/contacts">Kontaktseite</a>. Wir freuen uns auf dich.</p>
-    </section>
-</section>
+<p>Entdecke eine Stadt oder ein Ausflugsziel in Deutschland, Belgien, den Niederlanden, Frankreich oder Luxemburg. Wir reisen gemeinsam ab Aachen, meistens mit dem Zug. Wir waren schon in den Höhlen von Maastricht und auf dem Drachenfels bei Bonn.</p>
+<h2 class="accordion-question">Wann finden die Fahrten statt?</h2>
+<p class="accordion-answer">Meist an einem Samstag im Monat. Datum, Verkehrsmittel, Preis und Treffpunkt findest du auf der Seite des Ausflugs.</p>
+<h2 class="accordion-question">Wie bekomme ich einen Platz?</h2>
+<p class="accordion-answer">Melde dich auf der Seite des Ausflugs an. Wir vergeben die Plätze in der Reihenfolge der Anmeldungen. Ist der Ausflug ausgebucht, kannst du dich auf die Warteliste setzen lassen.</p>
+<h2 class="accordion-question">Kann ich Freunde anmelden?</h2>
+<p class="accordion-answer">Für jede Person ist eine eigene Anmeldung nötig. Du kannst dich selbst oder eine andere Person anmelden, aber keine Gruppe.</p>
+<h2 class="accordion-question">In welcher Sprache finden die Führungen statt?</h2>
+<p class="accordion-answer">Meist auf Englisch. Manche Museen bieten auch Audioguides in anderen Sprachen an.</p>
+<h2 class="accordion-question">Wer kann teilnehmen?</h2>
+<p class="accordion-answer">Studierende der RWTH Aachen und der FH Aachen, Teilnehmende an Deutschkursen der Sprachenakademie und Promovierende.</p>
+<h2 class="accordion-question">Gibt es mehrtägige Fahrten?</h2>
+<p class="accordion-answer">Meist machen wir Tagesausflüge. Längere Fahrten kündigen wir frühzeitig an.</p>
+<p>Noch Fragen? <a href="/contact?form=general">Schreib uns</a>.</p>
 """.strip(),
         },
         "cafe_lingua": {
             "title": "Café Lingua",
             "image": "img/site/cafe-lingua.webp",
             "body_html": """
-<section class="vstack gap-4">
-    <div>
-        <h2 class="h3 text-body-emphasis">Sprachen gemeinsam üben</h2>
-        <p class="lead mb-3">Fremdsprachen lernt man am besten durch Praxis, Spaß und kulturellen Austausch.</p>
-        <p class="mb-0">Unser <strong>Café Lingua</strong> bietet dir genau diese Möglichkeit.</p>
-    </div>
-
-    <div class="p-4 border-start border-4 border-primary bg-body-tertiary rounded-2">
-        <h3 class="h5 mb-2">So funktioniert es</h3>
-        <p class="mb-0">Café Lingua findet monatlich statt, meist in der zweiten Woche. Dort kannst du mit Muttersprachler:innen in kleinen Gruppen deine Fremdsprache anwenden und verbessern.</p>
-    </div>
-
-    <section>
-        <h2 class="h4 text-primary-emphasis">Sprachtandem und Café Lingua</h2>
-        <p class="mb-0">Es spielt keine Rolle, ob du bereits für das <a class="link-primary" href="/offers/language-tandem">Sprachtandem</a> angemeldet bist oder schon eine Partnerin oder einen Partner hast. Je mehr du übst, desto besser. Vielleicht findest du hier sogar jemanden für regelmäßiges Üben.</p>
-    </section>
-
-    <section>
-        <h2 class="h4 text-primary-emphasis">Aktuelle Termine</h2>
-        <p class="mb-0">Aktuelle Termine findest du immer in unserem <a class="link-primary" href="/events">Eventkalender</a>. Auf die Plätze, fertig, Café Lingua.</p>
-    </section>
-</section>
+<h2 class="h3">Gemeinsam Sprachen üben</h2>
+<p>Such dir einen Tisch aus, rede mit und wechsle die Sprache, wann du möchtest. Als Gast brauchst du keine Anmeldung. Du möchtest einen Tisch betreuen? Öffne den jeweiligen Termin.</p>
+<p>Du übst lieber zu zweit? Probier unser <a href="/offers/language-tandem">Sprachtandem</a> aus.</p>
+<p>Alle Termine im <a href="/events">Eventkalender</a>.</p>
 """.strip(),
         },
         "incas_active": {
             "title": "INCAS Aktiv",
             "image": "img/site/incas-active.webp",
             "body_html": """
-<section class="vstack gap-4">
-    <div>
-        <h2 class="h3 text-body-emphasis">Aktivitäten mit dem INCAS-Team</h2>
-        <p class="lead mb-3">Neben den vielen Aktivitäten, die wir für Studierende in Aachen anbieten, machen wir auch Aktivitäten nur für unser Team.</p>
-        <p class="mb-0">Das reicht von Teambuilding-Events bis hin zu einfach nur Spaß miteinander haben. So lernen wir uns besser kennen und entwickeln uns als Team weiter.</p>
-    </div>
-
-    <div class="p-4 border-start border-4 border-primary bg-body-tertiary rounded-2">
-        <h3 class="h5 mb-2">Beispiele</h3>
-        <p class="mb-0">Wanderungen, Festivalbesuche, Grillpartys, Eisessen im Park, Escape Rooms und ähnliche Aktivitäten sind möglich. Teammitglieder können neue Ideen bequem über ein Online-Formular vorschlagen.</p>
-    </div>
-
-    <section>
-        <h2 class="h4 text-primary-emphasis">Mach mit</h2>
-        <p class="mb-0">Wenn auch du Lust hast, an diesen Aktivitäten teilzunehmen, dann komm in unser Team. Wir freuen uns auf dich und heißen neue Mitglieder herzlich willkommen.</p>
-    </section>
-</section>
+<h2 class="h3">Aktivitäten mit dem INCAS-Team</h2>
+<p>Wir organisieren auch Aktivitäten für unsere Ehrenamtlichen. Beim Wandern, Grillen, im Escape Room oder bei einem Eis im Park lernen wir uns außerhalb unserer Arbeitsgruppen kennen.</p>
+<p>Du möchtest mitmachen? Komm zu einem unserer <a href="/about/team-meetings">Teamtreffen</a>.</p>
 """.strip(),
         },
         "country_evening": {
@@ -1279,10 +980,8 @@ SITE_PAGES = {
     </div>
 
     <div class="p-4 border-start border-4 border-primary bg-body-tertiary rounded-2">
-        <h3 class="h5 mb-2">Wann und wo findet er statt?</h3>
-        <p class="mb-1"><strong class="text-primary-emphasis">Dienstagabends, meist ab 20:00 Uhr im UG</strong></p>
-        <p class="mb-0">Den nächsten bestätigten Termin und das Format findest du im Eventkalender.</p>
-        <p class="mb-0">Humboldt-Haus, Pontstraße 41</p>
+        <h3 class="h5 mb-2">Wann und wo?</h3>
+        <p>Dienstags ab 20 Uhr im Untergeschoss des Humboldt-Hauses (UG), Pontstraße 41. Komm im Laufe des Abends einfach vorbei.</p>
     </div>
 
     <div>
@@ -1334,87 +1033,14 @@ SITE_PAGES = {
                 "type": "language_tandem",
             },
             "body_html": """
-<section class="vstack gap-4">
-    <div>
-        <h2 class="h3 text-body-emphasis">Zu zweit, in kleinen Gruppen</h2>
-        <p class="lead mb-3">Eine Sprache nur aus Büchern zu erlernen, ist nicht nur langweilig, sondern führt auch nie zum gewünschten Erfolg. Was wirklich hilft, ist reden.</p>
-        <p class="mb-0">Bei der Suche nach einem passenden Partner für deine Wunschsprache hilft dir das Sprachtandem-Angebot von INCAS weiter.</p>
-    </div>
-
-    <div class="p-4 border-start border-4 border-primary bg-body-tertiary rounded-2">
-        <p class="mb-2">Um dich für das Sprachtandem zu registrieren, fülle das Anmeldeformular aus.</p>
-        <a class="btn btn-primary" href="/tandem">Zum Sprachtandem-Formular</a>
-    </div>
-
-    <p class="mb-0">Seit dem 01. Oktober 2013 wurden mehr als <strong class="text-primary-emphasis">690</strong> Teilnehmer vermittelt.</p>
-
-    <section>
-        <h2 class="h4 text-primary-emphasis">Oder mit ganz vielen</h2>
-        <p>Das Café Lingua ist das internationale Sprachcafé beim INCAS. Hier kommen interessierte Studierende an Sprachtischen zusammen und unterhalten sich über alles, was ihnen so einfällt.</p>
-        <p class="mb-0">Ist deine Sprache noch nicht dabei, kannst du einen Stammtisch ins Leben rufen. Schreibe uns dazu einfach eine E-Mail und wir besprechen das weitere Vorgehen.</p>
-    </section>
-
-    <section>
-        <h2 class="h4 text-primary-emphasis">Was ist ein Sprachtandem?</h2>
-        <p>Die grundlegende Idee ist, zwei Menschen unterschiedlicher Muttersprachen miteinander in Kontakt zu bringen, so dass sie die Sprache des jeweils anderen lernen.</p>
-        <p>Wie ihr eure Treffen gestaltet, bleibt vollkommen euch überlassen. Ihr könnt Grammatik pauken, oder über Filme, Bücher und das letzte Wochenende diskutieren. Und ganz nebenbei habt ihr die Möglichkeit, euren kulturellen Erfahrungsschatz zu erweitern und interessante Kontakte zu knüpfen.</p>
-        <p class="mb-0">Hier habt ihr die Möglichkeit, das, was ihr im Unterricht gelernt habt, kostenlos und realitätsnah anzuwenden und zu verbessern.</p>
-    </section>
-
-    <section>
-        <h2 class="h4 text-body-emphasis">Wie läuft das Ganze ab?</h2>
-        <ol class="list-group list-group-numbered">
-            <li class="list-group-item">
-                <div class="fw-semibold text-body-emphasis">Die Anmeldung</div>
-                <p class="mb-0">Wenn ihr einen Sprachtandempartner sucht, müsst ihr zunächst das <a class="link-primary" href="/tandem">Sprachtandemformular</a> ausfüllen. Bitte beachtet dabei, nur die Sprachen anzuklicken, die ihr unterrichten könnt und lernen möchtet. Weitere Sprachen könnt ihr gerne im Kommentarfeld angeben. So ist sichergestellt, dass wir euch auch das richtige Tandem vermitteln.</p>
-            </li>
-            <li class="list-group-item">
-                <div class="fw-semibold text-body-emphasis">Wie euch INCAS eine Partnerin oder einen Partner vermittelt</div>
-                <p class="mb-0">Sobald wir eine Partnerin oder einen Partner gefunden haben, schicken wir euch den Kontakt. Es bleibt dann euch überlassen, den Kontakt aufzunehmen.</p>
-            </li>
-            <li class="list-group-item">
-                <div class="fw-semibold text-body-emphasis">Wenn du eine Sprachtandem-Partnerin oder einen Sprachtandem-Partner hast</div>
-                <p class="mb-0">Wie ihr das Tandem gestaltet, ist eure Sache. Hilfreich ist, wenn ihr euch bei euren Treffen Beschäftigungen sucht, die Gesprächsstoff liefern, wie z.B. typische Gerichte kochen, Ausgehen oder richtig Lernen. Eurer Kreativität sind keine Grenzen gesetzt.</p>
-            </li>
-        </ol>
-    </section>
-
-    <section>
-        <h2 class="h4 text-body-emphasis">Noch Fragen?</h2>
-        <div class="accordion" id="language-tandem-faq-de">
-            <div class="accordion-item">
-                <h3 class="accordion-header">
-                    <button class="accordion-button" type="button" data-bs-toggle="collapse" data-bs-target="#language-tandem-faq-de-1" aria-expanded="true" aria-controls="language-tandem-faq-de-1">Was tust du, wenn das Tandem nicht so recht funktioniert?</button>
-                </h3>
-                <div id="language-tandem-faq-de-1" class="accordion-collapse collapse show" data-bs-parent="#language-tandem-faq-de">
-                    <div class="accordion-body">Schreibe uns eine E-Mail und wir werden dir eine neue Partnerin oder einen neuen Partner suchen.</div>
-                </div>
-            </div>
-            <div class="accordion-item">
-                <h3 class="accordion-header">
-                    <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#language-tandem-faq-de-2" aria-expanded="false" aria-controls="language-tandem-faq-de-2">Du befürchtest, dass deine Sprachkenntnisse für ein Sprachtandem ungenügend sind?</button>
-                </h3>
-                <div id="language-tandem-faq-de-2" class="accordion-collapse collapse" data-bs-parent="#language-tandem-faq-de">
-                    <div class="accordion-body">Bewirb dich trotzdem, in der Regel findet sich auch bei geringen Sprachkenntnissen ein Partner. Falls du Interesse hast, einen Studierenden aus einem Land kennen zu lernen, dessen Sprache du nicht beherrschst, z.B. Chinesisch, dann besteht auch die Möglichkeit der Vermittlung eines kulturellen Austausches.</div>
-                </div>
-            </div>
-            <div class="accordion-item">
-                <h3 class="accordion-header">
-                    <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#language-tandem-faq-de-3" aria-expanded="false" aria-controls="language-tandem-faq-de-3">Du möchtest anderen von deiner Sprachtandem-Erfahrung berichten?</button>
-                </h3>
-                <div id="language-tandem-faq-de-3" class="accordion-collapse collapse" data-bs-parent="#language-tandem-faq-de">
-                    <div class="accordion-body">Schreibe uns von deinen Erfahrungen. Die schönsten Berichte veröffentlichen wir dann auf unserer Homepage, um einen besseren Eindruck von der möglichen Vielfalt des Sprachtandems zu vermitteln.</div>
-                </div>
-            </div>
-        </div>
-    </section>
-
-    <section>
-        <h2 class="h4 text-primary-emphasis">Kontakt</h2>
-        <p>Wenn du noch Fragen oder Vorschläge zu unseren Sprachangeboten hast, schreibe uns einfach über das <a class="link-primary" href="/contact-form">Kontaktformular</a>.</p>
-        <p class="mb-0">Wir freuen uns über deine Rückmeldungen,<br>dein INCAS Team</p>
-    </section>
-</section>
+<p>Übt gemeinsam eure Sprachen und helft euch gegenseitig. Wann und wo ihr euch trefft, entscheidet ihr.</p>
+<a class="btn btn-primary" href="/tandem">Für ein Tandem anmelden</a>
+<h2 class="accordion-question">Kann ich auch mit wenig Erfahrung mitmachen?</h2>
+<p class="accordion-answer">Ja. Sag uns, welche Sprache du üben möchtest und bei welchen Sprachen du helfen kannst.</p>
+<h2 class="accordion-question">Was, wenn es mit dem Tandem nicht klappt?</h2>
+<p class="accordion-answer"><a href="/contact?form=general">Melde dich bei uns.</a> Wir helfen dir, jemand anderen zu finden.</p>
+<h2 class="accordion-question">Lieber in der Gruppe?</h2>
+<p class="accordion-answer">Komm zu einem Sprachtisch bei <a href="/offers/cafe-lingua">Café Lingua</a>.</p>
 """.strip(),
         },
         "impressum": {

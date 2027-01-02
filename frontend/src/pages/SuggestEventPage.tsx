@@ -22,7 +22,7 @@ export function SuggestEventPage() {
   );
 }
 
-export function SuggestEventForm({ initialKind = "country_evening" }: { initialKind?: EventSuggestionSubmission["kind"] }) {
+export function SuggestEventForm({ initialKind = "country_evening", embedded }: { embedded?: boolean; initialKind?: EventSuggestionSubmission["kind"] }) {
   const data = useData();
   const { locale } = useLocale();
   const [form, setForm] = useState<EventSuggestionSubmission>({ kind: initialKind, country: "", contactName: "", contactEmail: "", contactPhone: "", comment: "" });
@@ -58,6 +58,9 @@ export function SuggestEventForm({ initialKind = "country_evening" }: { initialK
 
   return (
     <>
+      {embedded && <h2>{form.kind === "breakfast"
+        ? (de ? "Ein Frühstück vorschlagen" : "Suggest a breakfast")
+        : (de ? "Ein Land vorstellen" : "Present a country")}</h2>}
       {result ? <p className="notice notice-ok" role="status">{de ? "Vorschlag gesendet" : "Suggestion submitted"}: <strong>{result}</strong></p> : null}
       {formErrors.errors.form ? <p ref={formErrors.alertRef} className="notice notice-bad" role="alert" tabIndex={-1}>{formErrors.errors.form}</p> : null}
       <form ref={formErrors.formRef} className="card public-form" onSubmit={submit} noValidate>

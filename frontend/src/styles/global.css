@@ -549,7 +549,9 @@ a {
 
 .section-pager {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  overflow-wrap: anywhere;
+  hyphens: auto;
   gap: 1rem;
   margin-top: 3rem;
   padding-top: 1.5rem;
@@ -558,9 +560,14 @@ a {
 
 .section-pager a {
   display: grid;
+  align-content: start;
   gap: 0.15rem;
   color: var(--ink);
   text-decoration: none;
+}
+
+.section-pager a:is(:hover, :focus-visible) strong {
+  text-decoration: underline;
 }
 
 .section-pager a:last-child {

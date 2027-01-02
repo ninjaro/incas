@@ -207,8 +207,8 @@ const STATIC_PAST_SOURCE: Record<string, PastSource[]> = {
     { date: { en: "Fri · Mar 20", de: "Fr · 20. März" }, title: { en: "Board Games", de: "Brettspiele" }, note: { en: "Bring-your-own-game edition.", de: "Ausgabe mit selbst mitgebrachten Spielen." }, meta: { en: "~35 guests", de: "~35 Gäste" } },
   ],
   "international-breakfast": [
-    { iso: "2026-06-27", date: { en: "Sat · Jun 27", de: "Sa · 27. Juni" }, title: { en: "Egyptian Breakfast", de: "Ägyptisches Frühstück" }, note: { en: "Experience the beauty of Egypt: traditional food and culture.", de: "Erlebe die Schönheit Ägyptens: traditionelles Essen und Kultur." }, meta: { en: "40 spots · 2 €", de: "40 Plätze · 2 €" }, record: "egyptian-breakfast" },
-    { date: { en: "Sat · Apr 25", de: "Sa · 25. Apr." }, title: { en: "Turkish Breakfast", de: "Türkisches Frühstück" }, note: { en: "A free culinary journey, çay included.", de: "Eine kostenlose kulinarische Reise, Çay inklusive." }, meta: { en: "40 spots · 2 €", de: "40 Plätze · 2 €" } },
+    { iso: "2026-06-27", date: { en: "Sat · Jun 27", de: "Sa · 27. Juni" }, title: { en: "Egyptian Breakfast", de: "Ägyptisches Frühstück" }, note: { en: "Experience the beauty of Egypt: traditional food and culture.", de: "Erlebe die Schönheit Ägyptens: traditionelles Essen und Kultur." }, meta: { en: "40 spots · €2 deposit", de: "40 Plätze · 2 € Kaution" }, record: "egyptian-breakfast" },
+    { date: { en: "Sat · Apr 25", de: "Sa · 25. Apr." }, title: { en: "Turkish Breakfast", de: "Türkisches Frühstück" }, note: { en: "A culinary journey, çay included.", de: "Eine kulinarische Reise, Çay inklusive." }, meta: { en: "40 spots · €2 deposit", de: "40 Plätze · 2 € Kaution" } },
     { date: { en: "Sat · Mar 28", de: "Sa · 28. März" }, title: { en: "Balkan Breakfast", de: "Balkan-Frühstück" }, note: { en: "Burek from four different countries.", de: "Burek aus vier verschiedenen Ländern." }, meta: { en: "36 guests", de: "36 Gäste" } },
   ],
   "weekend-trip": [
@@ -253,8 +253,8 @@ const ARCHIVE_BLURBS: Record<string, Text> = {
     de: "Ein Abend mit Karten- und Brettspielen in kleinen Gruppen. Die Regeln werden am Tisch erklärt, du musst also vorher nichts kennen.",
   },
   "international-breakfast": {
-    en: "A long shared table where everyone brings a breakfast item from home. Pancakes next to olives next to sweet rice.",
-    de: "Eine lange gemeinsame Tafel, an die alle etwas zum Frühstück von zu Hause mitbringen. Pfannkuchen neben Oliven neben süßem Reis.",
+    en: "Our team prepares a Saturday buffet inspired by a country or culture. Check the date for registration, deposit and availability.",
+    de: "Unser Team bereitet ein Samstagsbuffet zu einem Land oder einer Kultur vor. Anmeldung, Kaution und freie Plätze findest du beim jeweiligen Termin.",
   },
   "weekend-trip": {
     en: "Day trips and weekend expeditions to nearby cities. Travel together by train, explore in groups, and get the local tour from members who know the city.",

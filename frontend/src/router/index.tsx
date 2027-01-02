@@ -18,7 +18,8 @@ import { TandemPanel } from "../features/admin/TandemPanel";
 import { ThemesPanel } from "../features/admin/ThemesPanel";
 import { capabilityLabel } from "../features/admin/labels";
 import { PublicLayout } from "../layouts/PublicLayout";
-import { AboutLayout, OffersLayout, OffersRedirect } from "../layouts/SectionLayouts";
+import { NotFound } from "../components/PublicPageState";
+import { SectionLayout, OffersRedirect } from "../layouts/SectionLayouts";
 import { CalendarPage } from "../pages/CalendarPage";
 import { AboutPage } from "../pages/AboutPage";
 import { ContactPage } from "../pages/ContactPage";
@@ -65,17 +66,6 @@ function RequireCapability({
   return <>{children}</>;
 }
 
-function NotFound() {
-  const { locale } = useLocale();
-  const de = locale === "de";
-  return (
-    <div className="state-box">
-      <h1>{de ? "Seite nicht gefunden" : "Page not found"}</h1>
-      <p>{de ? "Die gesuchte Seite existiert nicht." : "The page you are looking for does not exist."}</p>
-    </div>
-  );
-}
-
 const routes = [
   {
     element: <PublicLayout />,
@@ -93,18 +83,16 @@ const routes = [
       { path: "/karaoke", element: <KaraokePage /> },
       {
         path: "/about",
-        element: <AboutLayout />,
         children: [
-          { index: true, element: <AboutPage /> },
-          { path: "working-groups", element: <WorkingGroupsPage /> },
+          { index: true, element: <SectionLayout section="about"><AboutPage /></SectionLayout> },
+          { path: "working-groups", element: <SectionLayout section="about"><WorkingGroupsPage /></SectionLayout> },
           { path: "team-meetings", element: <ContentPage slug="team-meetings" section="about" /> },
-          { path: "team", element: <TeamPage /> },
+          { path: "team", element: <SectionLayout section="about"><TeamPage /></SectionLayout> },
           { path: "*", element: <NotFound /> },
         ],
       },
       {
         path: "/offers",
-        element: <OffersLayout />,
         children: [
           { index: true, element: <OffersRedirect /> },
           { path: ":slug", element: <ContentPage section="offers" /> },

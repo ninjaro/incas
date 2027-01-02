@@ -57,7 +57,7 @@ function TeamPhotoHero({ locale }: { locale: "en" | "de" }) {
   const de = locale === "de";
   return (
     <>
-      <header className="team-hero">
+      <header className="events-hero team-hero">
         <div>
           <Coordinates />
           <h1>{de ? "Das INCAS-" : "The INCAS "}<em>Team</em></h1>
@@ -81,14 +81,14 @@ function TeamPhotoHero({ locale }: { locale: "en" | "de" }) {
 
       {de ? (
         <div className="wg-note">
-          Du willst wissen, wer hinter den Namen steckt? Komm zum Teamtreffen <strong>dienstags, meist um 19 Uhr</strong> im
-          Humboldt-Haus (1. OG) oder sprich uns bei einem Event an. Jede Arbeitsgruppe hat ihren eigenen Flyer am{" "}
+          Du willst wissen, wer hinter den Namen steckt? Komm zum <Link to="/about/team-meetings">Teamtreffen</Link> <strong>dienstags, meist um 19 Uhr, manchmal um 19:30 Uhr</strong> ins
+          INCAS-Büro im Humboldt-Haus (1. OG) oder sprich uns bei einem Event an. Jede Arbeitsgruppe hat ihren eigenen Flyer am{" "}
           <Link to="/about/working-groups">Brett der Arbeitsgruppen</Link>.
         </div>
       ) : (
         <div className="wg-note">
-          Want to put faces to the names? Come to the team meeting on <strong>Tuesdays, usually at 7 PM</strong> at
-          Humboldt-Haus (first floor), or find any of us at an event. Every working group has its own flyer on the{" "}
+          Want to put faces to the names? Come to the <Link to="/about/team-meetings">team meeting</Link> on <strong>Tuesdays, usually at 7 PM, sometimes at 7:30 PM</strong> in the
+          INCAS office at Humboldt-Haus (first floor), or find any of us at an event. Every working group has its own flyer on the{" "}
           <Link to="/about/working-groups">working groups board</Link>.
         </div>
       )}

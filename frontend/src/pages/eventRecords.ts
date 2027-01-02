@@ -6,11 +6,13 @@
    post (photos[], protocol[], dishes[], documents[]), so wiring it to the
    backend later is a data change, not a redesign. */
 
-export type RecordPhoto = { src: string; caption: string };
-export type RecordStep = { time: string; what: string };
+type Text = { en: string; de: string };
+
+export type RecordPhoto = { src: string; caption: Text };
+export type RecordStep = { time: string; what: Text };
 export type RecordDish = {
   name: string;
-  note: string;
+  note: Text;
   recipe?: { serves: string; ingredients: string[]; steps: string[] };
 };
 export type Slide = {
@@ -21,9 +23,9 @@ export type Slide = {
   tone?: "olive" | "orange" | "cream";
 };
 export type RecordDoc = {
-  title: string;
+  title: Text;
   type: "Slides" | "PDF" | "Playlist" | "List";
-  info: string;
+  info: Text;
   /** When present, the document opens in the slide viewer. */
   slides?: Slide[];
 };
@@ -31,10 +33,10 @@ export type RecordDoc = {
 export type EditionRecord = {
   id: string;
   formatKey: string;
-  title: string;
-  date: string;
-  meta: string;
-  intro: string;
+  title: Text;
+  date: Text;
+  meta: Text;
+  intro: Text;
   photos: RecordPhoto[];
   protocol: RecordStep[];
   dishes: RecordDish[];
@@ -45,27 +47,26 @@ export const EDITION_RECORDS: Record<string, EditionRecord> = {
   "ecuadorian-country-evening": {
     id: "ecuadorian-country-evening",
     formatKey: "country-evening",
-    title: "Ecuadorian Country Evening",
-    date: "Tue · Jun 16, 2026",
-    meta: "30 spots · full",
-    intro:
-      "Four students from Quito and Guayaquil cooked for thirty, walked us from the Andes to the Galápagos in pictures, and finished the night teaching everyone a bomba step.",
+    title: { en: "Ecuadorian Country Evening", de: "Ecuadorianischer Länderabend" },
+    date: { en: "Tue · Jun 16, 2026", de: "Di · 16. Juni 2026" },
+    meta: { en: "30 spots · full", de: "30 Plätze · ausgebucht" },
+    intro: { en: "Four students from Quito and Guayaquil cooked for thirty, walked us from the Andes to the Galápagos in pictures, and finished the night teaching everyone a bomba step.", de: "Vier Studierende aus Quito und Guayaquil kochten für dreißig Gäste, nahmen uns mit Bildern von den Anden bis zu den Galápagosinseln mit und zeigten uns zum Abschluss einen Bomba-Schritt." },
     photos: [
-      { src: "/static/img/site/country-evening.jpg", caption: "the long table, second helping" },
-      { src: "/static/img/site/international-tuesday.jpg", caption: "quiz round between courses" },
-      { src: "/static/img/site/about-team.jpg", caption: "the cooking crew takes a bow" },
+      { src: "/static/img/site/country-evening.jpg", caption: { en: "the long table, second helping", de: "Nachschlag an der langen Tafel" } },
+      { src: "/static/img/site/international-tuesday.jpg", caption: { en: "quiz round between courses", de: "Quizrunde zwischen den Gängen" } },
+      { src: "/static/img/site/about-team.jpg", caption: { en: "the cooking crew takes a bow", de: "Applaus für das Küchenteam" } },
     ],
     protocol: [
-      { time: "7:00 PM", what: "Doors open, Ecuadorian playlist on, map of Ecuador pinned to the board" },
-      { time: "7:20 PM", what: "Presentation: from the Andes to the Pacific, 24 slides and two volcano stories" },
-      { time: "8:00 PM", what: "Food is served: llapingachos, encebollado, and tres leches for dessert" },
-      { time: "9:00 PM", what: "Country quiz, winning table gets the leftover tres leches" },
-      { time: "9:30 PM", what: "Bomba dance crash course, everyone on their feet" },
+      { time: "19:00", what: { en: "Doors open, Ecuadorian playlist on, map of Ecuador pinned to the board", de: "Einlass mit ecuadorianischer Musik und einer Karte von Ecuador an der Pinnwand" } },
+      { time: "19:20", what: { en: "Presentation: from the Andes to the Pacific, 24 slides and two volcano stories", de: "Vortrag: von den Anden zum Pazifik, 24 Folien und zwei Vulkangeschichten" } },
+      { time: "20:00", what: { en: "Food is served: llapingachos, encebollado, and tres leches for dessert", de: "Es gibt Llapingachos, Encebollado und Tres Leches zum Nachtisch" } },
+      { time: "21:00", what: { en: "Country quiz, winning table gets the leftover tres leches", de: "Länderquiz: Der Siegertisch bekommt die übrigen Tres Leches" } },
+      { time: "21:30", what: { en: "Bomba dance crash course, everyone on their feet", de: "Bomba-Tanzkurs für alle" } },
     ],
     dishes: [
       {
         name: "Llapingachos",
-        note: "Fried potato cakes with cheese, the evening's favourite.",
+        note: { en: "Fried potato cakes with cheese, the evening's favourite.", de: "Gebratene Kartoffelküchlein mit Käse, der Favorit des Abends." },
         recipe: {
           serves: "Serves 6",
           ingredients: [
@@ -84,11 +85,11 @@ export const EDITION_RECORDS: Record<string, EditionRecord> = {
       },
       {
         name: "Encebollado",
-        note: "Fish and yuca soup with pickled onion, the classic hangover cure.",
+        note: { en: "Fish and yuca soup with pickled onion, the classic hangover cure.", de: "Fischsuppe mit Maniok und eingelegten Zwiebeln, ein Klassiker nach einer langen Nacht." },
       },
       {
         name: "Tres Leches",
-        note: "Sponge cake soaked in three kinds of milk.",
+        note: { en: "Sponge cake soaked in three kinds of milk.", de: "Biskuitkuchen, getränkt mit drei Sorten Milch." },
         recipe: {
           serves: "One tray, ~12 pieces",
           ingredients: [
@@ -108,9 +109,9 @@ export const EDITION_RECORDS: Record<string, EditionRecord> = {
     ],
     documents: [
       {
-        title: "Ecuador — from the Andes to the Pacific",
+        title: { en: "Ecuador — from the Andes to the Pacific", de: "Ecuador: von den Anden zum Pazifik" },
         type: "Slides",
-        info: "5 of 24 slides kept as a taster",
+        info: { en: "5 of 24 slides kept as a taster", de: "5 von 24 Folien zum Reinschauen" },
         slides: [
           {
             tone: "olive",
@@ -153,31 +154,30 @@ export const EDITION_RECORDS: Record<string, EditionRecord> = {
           },
         ],
       },
-      { title: "Evening playlist", type: "Playlist", info: "34 songs · cumbia to pasillo" },
+      { title: { en: "Evening playlist", de: "Playlist des Abends" }, type: "Playlist", info: { en: "34 songs · cumbia to pasillo", de: "34 Lieder von Cumbia bis Pasillo" } },
     ],
   },
   "egyptian-breakfast": {
     id: "egyptian-breakfast",
     formatKey: "international-breakfast",
-    title: "Egyptian Breakfast",
-    date: "Sat · Jun 27, 2026",
-    meta: "40 spots · 2 €",
-    intro:
-      "A Saturday-morning table full of ful, ta'ameya and sweet tea, with a short photo tour of Cairo between the first and second pot of coffee.",
+    title: { en: "Egyptian Breakfast", de: "Ägyptisches Frühstück" },
+    date: { en: "Sat · Jun 27, 2026", de: "Sa · 27. Juni 2026" },
+    meta: { en: "40 spots · €2 deposit", de: "40 Plätze · 2 € Kaution" },
+    intro: { en: "A Saturday-morning table full of ful, ta'ameya and sweet tea, with a short photo tour of Cairo between the first and second pot of coffee.", de: "Am Samstagmorgen gab es Ful, Ta’ameya und süßen Tee. Zwischen der ersten und der zweiten Kanne Kaffee ging es auf eine kurze Fotoreise durch Kairo." },
     photos: [
-      { src: "/static/img/site/international-breakfast.jpg", caption: "the buffet before the doors opened" },
-      { src: "/static/img/site/cafe-lingua.jpg", caption: "slow morning, long conversations" },
+      { src: "/static/img/site/international-breakfast.jpg", caption: { en: "the buffet before the doors opened", de: "das Buffet vor dem Einlass" } },
+      { src: "/static/img/site/cafe-lingua.jpg", caption: { en: "slow morning, long conversations", de: "ein ruhiger Morgen mit langen Gesprächen" } },
     ],
     protocol: [
-      { time: "9:00 AM", what: "Kitchen crew starts: ful on the stove, ta'ameya mix resting" },
-      { time: "10:00 AM", what: "Doors open, mint tea and karkadeh poured" },
-      { time: "10:45 AM", what: "Photo tour: Cairo, Alexandria, and the White Desert" },
-      { time: "12:00 PM", what: "The kitchen opens for questions" },
+      { time: "09:00", what: { en: "Kitchen crew starts: ful on the stove, ta'ameya mix resting", de: "Das Küchenteam beginnt: Ful auf dem Herd, die Ta’ameya-Mischung ruht" } },
+      { time: "10:00", what: { en: "Doors open, mint tea and karkadeh poured", de: "Einlass mit Minztee und Karkadeh" } },
+      { time: "10:45", what: { en: "Photo tour: Cairo, Alexandria, and the White Desert", de: "Fotoreise durch Kairo, Alexandria und die Weiße Wüste" } },
+      { time: "12:00", what: { en: "The kitchen opens for questions", de: "Das Küchenteam beantwortet Fragen" } },
     ],
     dishes: [
       {
         name: "Ful Medames",
-        note: "Slow-stewed fava beans with cumin, lemon and olive oil.",
+        note: { en: "Slow-stewed fava beans with cumin, lemon and olive oil.", de: "Langsam gegarte dicke Bohnen mit Kreuzkümmel, Zitrone und Olivenöl." },
         recipe: {
           serves: "Serves 8",
           ingredients: [
@@ -197,7 +197,7 @@ export const EDITION_RECORDS: Record<string, EditionRecord> = {
       },
       {
         name: "Ta'ameya",
-        note: "Egyptian falafel, made from fava beans and lots of herbs.",
+        note: { en: "Egyptian falafel, made from fava beans and lots of herbs.", de: "Ägyptische Falafel aus dicken Bohnen und vielen Kräutern." },
         recipe: {
           serves: "~25 pieces",
           ingredients: [
@@ -217,9 +217,9 @@ export const EDITION_RECORDS: Record<string, EditionRecord> = {
     ],
     documents: [
       {
-        title: "Egypt in 40 photos",
+        title: { en: "Egypt in 40 photos", de: "Ägypten in 40 Fotos" },
         type: "Slides",
-        info: "4 of 40 slides kept as a taster",
+        info: { en: "4 of 40 slides kept as a taster", de: "4 von 40 Folien zum Reinschauen" },
         slides: [
           {
             tone: "orange",
@@ -256,25 +256,24 @@ export const EDITION_RECORDS: Record<string, EditionRecord> = {
   lille: {
     id: "lille",
     formatKey: "weekend-trip",
-    title: "Day trip to Lille",
-    date: "Sat · Jun 6, 2026",
-    meta: "54 seats · 28 €",
-    intro:
-      "Sold out the evening registration opened. Old town walk in the morning, free afternoon in braderie weather, and one train almost missed on the way back.",
+    title: { en: "Day trip to Lille", de: "Tagesausflug nach Lille" },
+    date: { en: "Sat · Jun 6, 2026", de: "Sa · 6. Juni 2026" },
+    meta: { en: "54 seats · 28 €", de: "54 Plätze · 28 €" },
+    intro: { en: "Sold out the evening registration opened. Old town walk in the morning, free afternoon in braderie weather, and one train almost missed on the way back.", de: "Noch am ersten Anmeldeabend ausgebucht. Vormittags ein Altstadtspaziergang, nachmittags freie Zeit bei bestem Flohmarktwetter. Auf dem Rückweg hätten wir fast den Zug verpasst." },
     photos: [
-      { src: "/static/img/site/international-weekend.jpg", caption: "the group at Grand Place" },
-      { src: "/static/img/site/language-tandem.jpg", caption: "coffee stop, Vieux-Lille" },
+      { src: "/static/img/site/international-weekend.jpg", caption: { en: "the group at Grand Place", de: "die Gruppe auf der Grand Place" } },
+      { src: "/static/img/site/language-tandem.jpg", caption: { en: "coffee stop, Vieux-Lille", de: "Kaffeepause in Vieux-Lille" } },
     ],
     protocol: [
-      { time: "9:00 AM", what: "Meet at Aachen Hauptbahnhof, headcount, tickets handed out" },
-      { time: "11:30 AM", what: "Arrival, guided walk: Grand Place, Vieille Bourse, cathedral" },
-      { time: "1:30 PM", what: "Free time in groups, merveilleux strongly recommended" },
-      { time: "6:15 PM", what: "Meet at the station, second headcount, one sprint, all aboard" },
+      { time: "09:00", what: { en: "Meet at Aachen Hauptbahnhof, headcount, tickets handed out", de: "Treffen am Aachener Hauptbahnhof, Durchzählen und Fahrkartenverteilung" } },
+      { time: "11:30", what: { en: "Arrival, guided walk: Grand Place, Vieille Bourse, cathedral", de: "Ankunft und Führung: Grand Place, Vieille Bourse und Kathedrale" } },
+      { time: "13:30", what: { en: "Free time in groups, merveilleux strongly recommended", de: "Freizeit in Gruppen, Merveilleux sehr zu empfehlen" } },
+      { time: "18:15", what: { en: "Meet at the station, second headcount, one sprint, all aboard", de: "Treffen am Bahnhof, noch einmal durchzählen, ein kurzer Sprint und alle sind im Zug" } },
     ],
     dishes: [],
     documents: [
-      { title: "Lille day plan", type: "PDF", info: "route, meeting points, emergency numbers" },
-      { title: "Trip photo set", type: "Slides", info: "48 photos from the group" },
+      { title: { en: "Lille day plan", de: "Tagesplan für Lille" }, type: "PDF", info: { en: "route, meeting points, emergency numbers", de: "Weg, Treffpunkte und Notfallnummern" } },
+      { title: { en: "Trip photo set", de: "Fotos des Ausflugs" }, type: "Slides", info: { en: "48 photos from the group", de: "48 Fotos der Gruppe" } },
     ],
   },
 };

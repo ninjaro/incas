@@ -54,11 +54,11 @@ export function JoinPage() {
               <span>{de ? "Freunde auf vier Kontinenten" : "Friends on four continents"}</span>
             </p>
             <Link to="/about/team-meetings" className="btn btn-primary btn-sm">{de ? "Komm vorbei" : "Come and find us"}</Link>
-            <p className="wanted-foot">{de ? "Dienstags · 19:00 Uhr · Pontstr. 41" : "Tuesdays · 7:00 PM · Pontstr. 41"}</p>
+            <p className="wanted-foot">{de ? "Dienstags · meist 19 Uhr · Pontstraße 41" : "Tuesdays · usually 7 PM · Pontstraße 41"}</p>
           </div>
           <div className="wanted-tears" aria-hidden="true">
             {Array.from({ length: 6 }, (_, index) => (
-              <span className="wanted-tear" key={index}><b>INCAS</b> · {de ? "Di 19 Uhr" : "Tue 7 PM"}</span>
+              <span className="wanted-tear" key={index}><b>INCAS</b> · {de ? "Di · 1. OG" : "Tue · 1. OG"}</span>
             ))}
           </div>
         </aside>
@@ -67,8 +67,8 @@ export function JoinPage() {
             <h3>{de ? "Komm zu einem Event" : "Come to an event"}</h3>
             <p>
               {de
-                ? "Der einfachste Einstieg. Komm zu einem beliebigen Event aus dem Kalender, sag Hallo, und schon bist du dabei. Alle sind willkommen, lokale wie internationale Studierende."
-                : "The easiest way in. Show up to any event on the calendar, say hi, and you are already part of it. Everyone is welcome, local and international students alike."}
+                ? "Beim Internationalen Dienstag kannst du einfach vorbeikommen. Für Frühstück und Ausflüge melde dich bitte vorher an."
+                : "Drop in on an International Tuesday and say hello. For breakfasts and trips, please register in advance."}
             </p>
             <Link to="/calendar" className="btn btn-primary btn-sm">{de ? "Was steht an?" : "See what's on"}</Link>
           </div>
@@ -79,13 +79,14 @@ export function JoinPage() {
             ) : (
               <p>Want to help organize things? The INCAS team meets every <strong>Tuesday, usually at 7 PM, sometimes at 7:30 PM</strong> in the INCAS office at <strong>Humboldt-Haus (first floor)</strong>. The meeting is open to everyone; just drop by and find out who we are and what we do.</p>
             )}
+            <Link to="/about/team-meetings">{de ? "Teamtreffen" : "Team Meetings"}</Link>
           </div>
           <div className="card">
             <h3>{de ? "Sag Hallo" : "Say hello"}</h3>
             <p>
               {de
-                ? "Erst mal Fragen? Folge uns oder schreib uns eine Nachricht, wir antworten schnell."
-                : "Questions first? Follow us or send a message; we answer quickly."}
+                ? "Hast du vorab Fragen? Schreib uns."
+                : "Questions before you come? Send us a message."}
             </p>
             <div className="btn-row">
               <Link to="/contact" className="btn btn-primary btn-sm">{de ? "Kontakt" : "Contact"}</Link>

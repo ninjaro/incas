@@ -1,10 +1,12 @@
-import { Link, Navigate, Outlet, useLocation } from "react-router-dom";
+import type { ReactNode } from "react";
+import { Link, Navigate, useLocation } from "react-router-dom";
 
 import { SectionLinks } from "../components/SectionLinks";
-import { localizedAboutItems } from "../domain/publicSections";
+import { allFormats, formatPath } from "../pages/eventFormats";
+import { localizedAboutItems, sectionPath } from "../domain/publicSections";
 import { useLocale } from "../i18n/LocaleContext";
 
-type SectionItem = { path: string; title: string; summary?: string };
+type SectionItem = { path: string; title: string };
 
 function SectionPager({ items, currentIndex, de }: { items: SectionItem[]; currentIndex: number; de: boolean }) {
   if (currentIndex < 0) return null;
@@ -19,16 +21,20 @@ function SectionPager({ items, currentIndex, de }: { items: SectionItem[]; curre
   );
 }
 
-export function AboutLayout() {
+// Render only around successfully loaded pages, never around a 404 or retry screen.
+export function SectionLayout({ section, children }: { section: "about" | "offers"; children: ReactNode }) {
   const { locale } = useLocale();
   const de = locale === "de";
-  const items = localizedAboutItems(locale).map((item) => ({ path: item.path, title: item.title, summary: item.summary }));
-  const location = useLocation();
-  const currentIndex = items.findIndex((item) => item.path === location.pathname);
+  const current = sectionPath(useLocation().pathname);
+  const items = section === "about" ? localizedAboutItems(locale)
+    : allFormats(locale).map(format => ({ path: formatPath(format.key), title: format.title }));
+  const currentIndex = items.findIndex(item => item.path === current);
   return (
-    <section className="section-layout about-section">
-      <SectionLinks label={de ? "Über-uns-Themen" : "About topics"} current={location.pathname} items={items} />
-      <Outlet />
+    <section className={`section-layout ${section}-section`}>
+      {section === "about"
+        ? <SectionLinks label={de ? "Über-uns-Themen" : "About topics"} current={current} items={items} />
+        : <Link className="ev-back" to="/events">{de ? "Alle Events" : "All events"}</Link>}
+      {children}
       <SectionPager items={items} currentIndex={currentIndex} de={de} />
     </section>
   );
@@ -37,14 +43,4 @@ export function AboutLayout() {
 export function OffersRedirect() {
   const { search, hash } = useLocation();
   return <Navigate to={{ pathname: "/events", search, hash }} replace />;
-}
-
-export function OffersLayout() {
-  const { locale } = useLocale();
-  return (
-    <section className="section-layout offers-section">
-      <Link className="ev-back" to="/events">{locale === "de" ? "Alle Events" : "All events"}</Link>
-      <Outlet />
-    </section>
-  );
 }
