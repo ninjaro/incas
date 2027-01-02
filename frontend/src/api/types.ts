@@ -1,10 +1,3 @@
-export type PageId =
-  | "landing"
-  | "calendar"
-  | "language_tandem"
-  | "team"
-  | "admin_dashboard";
-
 export type Capability =
   | "posts"
   | "minutes"
@@ -21,8 +14,7 @@ export type Capability =
   | "language_tandem_blind"
   | "language_tandem_private"
   | "language_tandem_corrections"
-  | "theme_review"
-  | "theme_force"
+  | "recipe_book"
   | "karaoke_queue";
 
 export type SessionInfo = {
@@ -128,44 +120,6 @@ export type CalendarResponse = {
   year: number;
   month: number;
   events: PublicPost[];
-};
-
-export type ThemeInfo = {
-  themeId: string;
-  name: string;
-  description: string;
-  enabled: boolean;
-  isDefault: boolean;
-  votes?: number;
-};
-
-export type ThemePageInfo = {
-  pageId: PageId;
-  name: string;
-  defaultTheme: string;
-  themes: ThemeInfo[];
-  publicTheme: string;
-  myVote: string | null;
-  forceLock: {
-    isLocked: boolean;
-    lockedUntil: string | null;
-    lastForcedAt?: string;
-  };
-};
-
-export type AdminThemesResponse = {
-  pages: ThemePageInfo[];
-  canForce: boolean;
-};
-
-export type ThemeAuditEntry = {
-  pageId: string;
-  previousTheme: string;
-  newTheme: string;
-  action: string;
-  actor: string;
-  note: string;
-  createdAt: string;
 };
 
 export type PostStatus = "draft" | "scheduled" | "published" | "archived";
@@ -531,6 +485,7 @@ export type RegistrationRecord = {
 };
 
 export type EventQueueSummary = {
+  endsAt: string | null;
   postId: number;
   slug: string;
   title: string;

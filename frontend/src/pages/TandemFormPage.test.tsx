@@ -36,30 +36,28 @@ it.each(["click", "Enter", "Space", "classic"])("requires an explicit Tandem sub
     firstName: "Demo", lastName: "Visitor", email: "demo@example.org", gender: "Female",
     countryOfOrigin: "PL", departureDate: "2030-06-30",
   })) fill(name, value);
-  if (!classic) await user.click(screen.getByText("Continue"));
+  await user.click(screen.getByText("Continue"));
   for (const [field, language] of [["offeredLanguages", "Polish"], ["requestedLanguages", "English"]]) {
     fill(field, language);
     const group = container.querySelector('[name="' + field + '"]')!.closest(".language-picker")!;
     fireEvent.click(group.querySelector("button")!);
   }
   fill("offeredLanguageLevels.pl", "5");
-  if (!classic) {
-    fireEvent.submit(container.querySelector("form")!);
+  fireEvent.submit(container.querySelector("form")!);
+  expect(submit).not.toHaveBeenCalled();
+  const advance = async () => {
+    const button = screen.getByText("Continue");
+    if (mode === "click") await user.click(button);
+    else {
+      button.focus();
+      await user.keyboard(mode === "Space" ? " " : "{Enter}");
+    }
     expect(submit).not.toHaveBeenCalled();
-    const advance = async () => {
-      const button = screen.getByText("Continue");
-      if (mode === "click") await user.click(button);
-      else {
-        button.focus();
-        await user.keyboard(mode === "Space" ? " " : "{Enter}");
-      }
-      expect(submit).not.toHaveBeenCalled();
-      expect(screen.getByText("Step 3 of 3")).toBeVisible();
-    };
-    await advance();
-    await user.click(screen.getByText("Back"));
-    await advance();
-  }
+    expect(screen.getByText("Step 3 of 3")).toBeVisible();
+  };
+  await advance();
+  await user.click(screen.getByText("Back"));
+  await advance();
   expect(screen.getByText("privacy policy")).toBeVisible();
   await user.click(screen.getByLabelText("Same-gender partner only"));
   await user.click(screen.getByText("Submit registration"));

@@ -1,5 +1,5 @@
-import { useEffect, useState } from "react";
-import { useBlocker } from "react-router-dom";
+import { useRef, useState } from "react";
+import { useDiscardGuard } from "./useDiscardGuard";
 
 import { ApiError } from "../../api/client";
 import type { AdminPost, PostInput, PostStatus, PostTemplateInfo } from "../../api/types";
@@ -35,7 +35,7 @@ export type EditorState = {
   tutorLimit: string;
   registrationLimitEnabled: boolean;
   registrationLimit: string;
-  registrationPriceCents: string;
+  priceEuros: string;
   registrationIsDeposit: boolean;
   registrationMode: "none" | "queue" | "karaoke";
   depositExplanation: string;
@@ -69,7 +69,7 @@ export const EMPTY_EDITOR: EditorState = {
   tutorLimit: "0",
   registrationLimitEnabled: false,
   registrationLimit: "",
-  registrationPriceCents: "",
+  priceEuros: "",
   registrationIsDeposit: false,
   registrationMode: "none",
   depositExplanation: "",
@@ -104,7 +104,7 @@ function editorFromPost(post: AdminPost): EditorState {
     tutorLimit: String(post.tutorLimit ?? 0),
     registrationLimitEnabled: post.registrationLimitEnabled,
     registrationLimit: post.registrationLimit?.toString() ?? "",
-    registrationPriceCents: post.registrationPriceCents?.toString() ?? "",
+    priceEuros: post.registrationPriceCents == null ? "" : (post.registrationPriceCents / 100).toFixed(2),
     registrationIsDeposit: post.registrationIsDeposit,
     registrationMode: post.registrationMode,
     depositExplanation: post.depositExplanation,
@@ -140,9 +140,7 @@ export function editorToInput(editor: EditorState): PostInput {
     tutorLimit: editor.eventKind === "cafe_lingua" ? Number(editor.tutorLimit) : 0,
     registrationLimitEnabled: editor.registrationLimitEnabled,
     registrationLimit: editor.registrationLimit ? Number(editor.registrationLimit) : null,
-    registrationPriceCents: editor.registrationPriceCents
-      ? Number(editor.registrationPriceCents)
-      : null,
+    registrationPriceCents: editor.priceEuros ? Math.round(Number(editor.priceEuros) * 100) : null,
     registrationIsDeposit: editor.registrationIsDeposit,
     registrationMode: editor.registrationMode,
     depositExplanation: editor.depositExplanation,
@@ -179,6 +177,33 @@ export function nextScheduledStart(
   return `${candidate.getUTCFullYear()}-${pad(candidate.getUTCMonth() + 1)}-${pad(candidate.getUTCDate())}T${schedule.time}`;
 }
 
+const defaultFields = [
+  "startsAt", "durationMinutes", "registrationLimitEnabled", "registrationLimit", "priceEuros",
+  "registrationIsDeposit", "registrationMode", "featureFlags", "tutorLimit", "depositExplanation",
+] as const;
+
+export function changeKind(current: EditorState, eventKind: string, manual: ReadonlySet<keyof EditorState>, now = new Date()) {
+  const kind = getEventKind(eventKind);
+  const defaults: EditorState = {
+    ...EMPTY_EDITOR,
+    startsAt: nextScheduledStart(kind?.schedule ?? null, now),
+    durationMinutes: String(kind?.defaultDurationMinutes ?? ""),
+    registrationLimitEnabled: kind?.registrationDefault ?? false,
+    registrationLimit: String(kind?.defaultCapacity ?? ""),
+    priceEuros: kind?.defaultPriceCents == null ? "" : (kind.defaultPriceCents / 100).toFixed(2),
+    registrationIsDeposit: kind?.depositDefault ?? false,
+    registrationMode: kind?.registrationMode ?? "none",
+    featureFlags: kind?.features.join(", ") ?? "",
+  };
+  const editor = { ...current, eventKind };
+  function apply<K extends typeof defaultFields[number]>(key: K) {
+    if (!manual.has(key)) editor[key] = defaults[key];
+  }
+  defaultFields.forEach(apply);
+  const overrides = defaultFields.filter(key => manual.has(key) && editor[key] !== defaults[key]);
+  return { editor, overrides };
+}
+
 function PostEditor({
   post,
   onSaved,
@@ -201,51 +226,57 @@ function PostEditor({
   const [busy, setBusy] = useState(false);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [notice, setNotice] = useState<{ tone: "ok" | "bad"; text: string } | null>(null);
-  const [confirmDiscard, setConfirmDiscard] = useState(false);
   const [slug, setSlug] = useState(post?.slug ?? "");
   const [savedSlug, setSavedSlug] = useState(post?.slug ?? "");
   const [slugBusy, setSlugBusy] = useState(false);
   const hasUnsavedChanges = dirty || slug !== savedSlug;
-  const blocker = useBlocker(({ currentLocation, nextLocation }) =>
-    hasUnsavedChanges
-    && `${currentLocation.pathname}${currentLocation.search}` !== `${nextLocation.pathname}${nextLocation.search}`,
-  );
-
-  useEffect(() => {
-    if (!hasUnsavedChanges) return;
-    const handler = (event: BeforeUnloadEvent) => event.preventDefault();
-    window.addEventListener("beforeunload", handler);
-    return () => window.removeEventListener("beforeunload", handler);
-  }, [hasUnsavedChanges]);
-
-  useEffect(() => {
-    if (blocker.state === "blocked") setConfirmDiscard(true);
-  }, [blocker.state]);
+  const { close, dialog } = useDiscardGuard(hasUnsavedChanges, onClose);
+  // Persisted participation terms are not editor-generated suggestions.
+  const manual = useRef(new Set<keyof EditorState>(post
+    ? defaultFields.filter(key => editor[key] !== "" && (key !== "tutorLimit" || editor.tutorLimit !== "0"))
+    : []));
+  const [overrides, setOverrides] = useState(false);
 
   const set = <K extends keyof EditorState>(key: K, value: EditorState[K]) => {
+    manual.current.add(key);
     setEditor((current) => ({ ...current, [key]: value }));
     setDirty(true);
   };
 
   const setEventKind = (eventKind: string) => {
-    const kind = getEventKind(eventKind);
-    setEditor((current) => {
-      if (!kind) return { ...current, eventKind };
-      return {
-        ...current,
-        eventKind,
-        startsAt: current.startsAt || nextScheduledStart(kind.schedule),
-        durationMinutes: current.durationMinutes || String(kind.defaultDurationMinutes),
-        registrationLimitEnabled: current.registrationLimitEnabled || kind.registrationDefault,
-        registrationLimit: current.registrationLimit || String(kind.defaultCapacity ?? ""),
-        registrationPriceCents: current.registrationPriceCents || String(kind.defaultPriceCents ?? ""),
-        registrationIsDeposit: current.registrationIsDeposit || kind.depositDefault,
-        registrationMode: kind.registrationMode,
-        featureFlags: current.featureFlags || kind.features.join(", "),
-      };
-    });
+    const next = changeKind(editor, eventKind, manual.current);
+    setEditor(next.editor);
+    setOverrides(next.overrides.length > 0);
+    setFieldErrors({});
     setDirty(true);
   };
+  const conflicts: string[] = [];
+  if (editor.registrationLimitEnabled) {
+    if (!Number.isInteger(Number(editor.registrationLimit)) || Number(editor.registrationLimit) < 1 || editor.registrationMode !== "queue") {
+      conflicts.push(de ? "Für begrenzte Plätze eine Warteschlange und eine positive ganze Zahl wählen."
+        : "Limited places need Queue mode and a positive whole number of places.");
+    }
+  } else if (editor.registrationMode === "queue" || Number(editor.registrationLimit) > 0 || Number(editor.priceEuros) > 0 || editor.registrationIsDeposit) {
+    conflicts.push(de ? "Gespeicherte Konditionen: Plätze aktivieren oder Typvorgaben übernehmen."
+      : "Retained terms: enable limited places or use event defaults.");
+  }
+  if (Number(editor.priceEuros) < 0 || (editor.priceEuros && !/^\d+(\.\d{1,2})?$/.test(editor.priceEuros))
+    || (editor.registrationIsDeposit && Number(editor.priceEuros) <= 0)) {
+    conflicts.push(de ? "Preis in Euro eingeben. Eine Kaution muss größer als 0 sein."
+      : "Enter a price in euros with up to two decimals. A deposit must be positive.");
+  }
+  if (editor.eventKind !== "cafe_lingua" && Number(editor.tutorLimit) > 0) {
+    conflicts.push(de ? "Tutorplätze nur für Café Lingua. Bitte auf 0 setzen." : "Tutor places only apply to Café Lingua. Set them to 0.");
+  }
+  if (editor.endsAt && editor.startsAt && editor.endsAt <= editor.startsAt) {
+    conflicts.push(de ? "Das Ende muss nach dem Beginn liegen." : "The end must be after the start.");
+  }
+  const invalidTerms = conflicts.length > 0;
+  const showTravel = editor.eventKind === "trip" || editor.meetingPoint || editor.destination;
+  const travelFields = <>
+    <Field label={de ? "Treffpunkt" : "Meeting point"}><input value={editor.meetingPoint} onChange={(event) => set("meetingPoint", event.target.value)} /></Field>
+    <Field label={de ? "Ziel" : "Destination"}><input value={editor.destination} onChange={(event) => set("destination", event.target.value)} /></Field>
+  </>;
 
   const save = async () => {
     setBusy(true);
@@ -262,6 +293,7 @@ function PostEditor({
       setSavedSlug(saved.slug);
       setSlug(saved.slug);
       setDirty(false);
+      setOverrides(false);
       onSaved(adopted);
 
       const channels = [
@@ -318,7 +350,7 @@ function PostEditor({
         eventKind: editor.eventKind || null,
         registrationLimitEnabled: editor.registrationLimitEnabled,
         registrationLimit: editor.registrationLimit ? Number(editor.registrationLimit) : null,
-        registrationPriceCents: editor.registrationPriceCents ? Number(editor.registrationPriceCents) : null,
+        registrationPriceCents: editorToInput(editor).registrationPriceCents,
         registrationIsDeposit: editor.registrationIsDeposit,
         registrationMode: editor.registrationMode,
         depositExplanation: editor.depositExplanation,
@@ -364,14 +396,6 @@ function PostEditor({
     }
   };
 
-  const close = () => {
-    if (hasUnsavedChanges) {
-      setConfirmDiscard(true);
-      return;
-    }
-    onClose();
-  };
-
   const togglePreview = async () => {
     if (preview) {
       setPreview(false);
@@ -415,18 +439,9 @@ function PostEditor({
         </div>
       ) : (
         <>
-          <h4>{de ? "Inhalt" : "Content"}</h4>
           <Field label={de ? "Titel" : "Title"} error={fieldErrors.title}>
             <input value={editor.title} onChange={(event) => set("title", event.target.value)} />
           </Field>
-          {currentPost ? <div className="slug-editor"><Field label={de ? "URL-Kürzel" : "URL slug"} error={fieldErrors.slug}><input value={slug} onChange={(event) => setSlug(event.target.value)} /></Field><button type="button" className="btn btn-outline btn-sm" disabled={slugBusy || slug === savedSlug} onClick={changeSlug}>{slugBusy ? (de ? "Wird aktualisiert…" : "Updating…") : (de ? "URL ändern" : "Change URL")}</button><small>{de ? "Titeländerungen behalten diese URL. Eine Änderung legt eine Weiterleitung von der bisherigen URL an." : "Title edits keep this URL unchanged. Changing it creates a redirect from the previous URL."}</small></div> : null}
-          <Field label={de ? "Zusammenfassung" : "Summary"}>
-            <input value={editor.summary} onChange={(event) => set("summary", event.target.value)} maxLength={256} />
-          </Field>
-          <Field label={de ? "Text" : "Body"}>
-            <textarea value={editor.body} onChange={(event) => set("body", event.target.value)} rows={6} />
-          </Field>
-
           <h4>{de ? "Eventdetails" : "Event details"}</h4>
           <div className="form-grid">
             <Field label={de ? "Eventtyp" : "Event type"}>
@@ -454,21 +469,33 @@ function PostEditor({
             <Field label={de ? "Veranstaltungsort" : "Venue"}><input value={editor.venue} onChange={(event) => set("venue", event.target.value)} /></Field>
             <Field label={de ? "Adresse" : "Address"}><input value={editor.address} onChange={(event) => set("address", event.target.value)} /></Field>
             <Field label={de ? "Stadt" : "City"}><input value={editor.city} onChange={(event) => set("city", event.target.value)} /></Field>
-            <Field label={de ? "Treffpunkt" : "Meeting point"}><input value={editor.meetingPoint} onChange={(event) => set("meetingPoint", event.target.value)} /></Field>
-            <Field label={de ? "Ziel" : "Destination"}><input value={editor.destination} onChange={(event) => set("destination", event.target.value)} /></Field>
+            {showTravel && travelFields}
             <Field label={de ? "Ländercode" : "Country code"} error={fieldErrors.countryCode}><input maxLength={2} value={editor.countryCode} onChange={(event) => set("countryCode", event.target.value.toUpperCase())} /></Field>
-            <Field label={de ? "Breitengrad des Orts" : "Venue latitude"} error={fieldErrors.latitude}><input type="number" step="any" value={editor.latitude} onChange={(event) => set("latitude", event.target.value)} /></Field>
-            <Field label={de ? "Längengrad des Orts" : "Venue longitude"} error={fieldErrors.longitude}><input type="number" step="any" value={editor.longitude} onChange={(event) => set("longitude", event.target.value)} /></Field>
-            <Field label={de ? "Breitengrad des Ziels" : "Destination latitude"}><input type="number" step="any" value={editor.destinationLatitude} onChange={(event) => set("destinationLatitude", event.target.value)} /></Field>
-            <Field label={de ? "Längengrad des Ziels" : "Destination longitude"}><input type="number" step="any" value={editor.destinationLongitude} onChange={(event) => set("destinationLongitude", event.target.value)} /></Field>
           </div>
-          <Field label={de ? "Zusätzliche Feature-Flags (kommagetrennt)" : "Extra feature flags (comma separated)"}><input value={editor.featureFlags} onChange={(event) => set("featureFlags", event.target.value)} /></Field>
 
-          {editor.eventKind === "cafe_lingua" && (
+          {post?.templateSocialSettings && editor.eventKind && (
+            <p className="notice notice-info">{de
+              ? "Vorlage: Datum, Dauer und Ort neu eintragen."
+              : "Template: enter the date, duration and venue again."}</p>
+          )}
+          {(editor.eventKind === "cafe_lingua" || Number(editor.tutorLimit) > 0) && <>
             <Field label={de ? "Tutorplätze (0 für geschlossen)" : "Tutor places (0 to close)"} error={fieldErrors.tutorLimit}>
               <input type="number" min={0} max={1000} value={editor.tutorLimit} onChange={event => set("tutorLimit", event.target.value)} />
             </Field>
-          )}
+            <small>{Number(editor.tutorLimit) > 0
+              ? (de ? "Anmeldung nach Veröffentlichung offen, solange Plätze frei sind." : "Applications open after publication while places remain.")
+              : (de ? "Tutor-Anmeldung geschlossen." : "Tutor applications closed.")}</small>
+          </>}
+          {(overrides || invalidTerms) && <div role="alert" className="notice notice-warn">
+            {invalidTerms
+              ? (de ? "Konflikt: " : "Conflict: ") + conflicts.join(" ")
+              : (de ? "Eigene Werte weichen vom Eventtyp ab. Bitte Zeiten und Teilnahmebedingungen prüfen."
+                : "Saved or manual values differ from this event type. Review times and participation terms.")}
+            <button type="button" className="btn btn-outline btn-sm" onClick={() => {
+              manual.current.clear();
+              setEventKind(editor.eventKind);
+            }}>{de ? "Typvorgaben übernehmen" : "Use event defaults"}</button>
+          </div>}
           <h4>{de ? "Anmeldung" : "Registration"}</h4>
           <div className="form-grid">
             <div className="field field-check">
@@ -476,10 +503,20 @@ function PostEditor({
                 id="reg-enabled"
                 type="checkbox"
                 checked={editor.registrationLimitEnabled}
-                onChange={(event) => set("registrationLimitEnabled", event.target.checked)}
+                onChange={({ target }) => {
+                  set("registrationLimitEnabled", target.checked);
+                  set("registrationMode", target.checked ? "queue" : editor.eventKind === "karaoke" ? "karaoke" : "none");
+                  if (!target.checked) {
+                    set("registrationLimit", "");
+                    set("priceEuros", "");
+                    set("registrationIsDeposit", false);
+                    set("depositExplanation", "");
+                  }
+                }}
               />
               <label htmlFor="reg-enabled">{de ? "Begrenzte Plätze" : "Limited places"}</label>
             </div>
+            {(editor.registrationLimitEnabled || invalidTerms) && <>
             <Field label={de ? "Plätze" : "Limit"} error={fieldErrors.registrationLimit}>
               <input
                 type="number"
@@ -489,12 +526,13 @@ function PostEditor({
                 disabled={!editor.registrationLimitEnabled}
               />
             </Field>
-            <Field label={de ? "Preis (Cent)" : "Price (cents)"} error={fieldErrors.registrationPriceCents}>
+            <Field label={de ? "Preis (€)" : "Price (€)"} error={fieldErrors.registrationPriceCents}>
               <input
                 type="number"
                 min={0}
-                value={editor.registrationPriceCents}
-                onChange={(event) => set("registrationPriceCents", event.target.value)}
+                step="0.01"
+                value={editor.priceEuros}
+                onChange={(event) => set("priceEuros", event.target.value)}
                 disabled={!editor.registrationLimitEnabled}
               />
             </Field>
@@ -508,9 +546,30 @@ function PostEditor({
               />
               <label htmlFor="reg-deposit">{de ? "Preis ist eine Kaution" : "Price is a deposit"}</label>
             </div>
+            </>}
             <Field label={de ? "Anmeldemodus" : "Registration mode"}><select value={editor.registrationMode} disabled={!editor.registrationLimitEnabled} onChange={(event) => set("registrationMode", event.target.value as EditorState["registrationMode"])}><option value="none">{de ? "Keiner" : "None"}</option><option value="queue">{de ? "Warteschlange" : "Queue"}</option><option value="karaoke">Karaoke</option></select></Field>
           </div>
           {editor.registrationIsDeposit ? <Field label={de ? "Erklärung zur Kaution" : "Deposit explanation"}><input value={editor.depositExplanation} onChange={(event) => set("depositExplanation", event.target.value)} /></Field> : null}
+
+          <details className="admin-advanced" open={!!(fieldErrors.latitude || fieldErrors.longitude || fieldErrors.featureFlags)}>
+            <summary>{de ? "Erweitert: Koordinaten und Funktionen" : "Advanced: coordinates and features"}</summary>
+            <div className="form-grid">
+              {!showTravel && travelFields}
+              <Field label={de ? "Breitengrad des Orts" : "Venue latitude"} error={fieldErrors.latitude}><input type="number" step="any" value={editor.latitude} onChange={(event) => set("latitude", event.target.value)} /></Field>
+              <Field label={de ? "Längengrad des Orts" : "Venue longitude"} error={fieldErrors.longitude}><input type="number" step="any" value={editor.longitude} onChange={(event) => set("longitude", event.target.value)} /></Field>
+              <Field label={de ? "Breitengrad des Ziels" : "Destination latitude"}><input type="number" step="any" value={editor.destinationLatitude} onChange={(event) => set("destinationLatitude", event.target.value)} /></Field>
+              <Field label={de ? "Längengrad des Ziels" : "Destination longitude"}><input type="number" step="any" value={editor.destinationLongitude} onChange={(event) => set("destinationLongitude", event.target.value)} /></Field>
+            </div>
+            <Field label={de ? "Zusätzliche Feature-Flags (kommagetrennt)" : "Extra feature flags (comma separated)"}><input value={editor.featureFlags} onChange={(event) => set("featureFlags", event.target.value)} /></Field>
+          </details>
+          {currentPost ? <div className="slug-editor"><Field label={de ? "URL-Kürzel" : "URL slug"} error={fieldErrors.slug}><input value={slug} onChange={(event) => setSlug(event.target.value)} /></Field><button type="button" className="btn btn-outline btn-sm" disabled={slugBusy || slug === savedSlug} onClick={changeSlug}>{slugBusy ? (de ? "Wird aktualisiert…" : "Updating…") : (de ? "URL ändern" : "Change URL")}</button><small>{de ? "Titeländerungen behalten diese URL. Eine Änderung legt eine Weiterleitung von der bisherigen URL an." : "Title edits keep this URL unchanged. Changing it creates a redirect from the previous URL."}</small></div> : null}
+          <h4>{de ? "Inhalt" : "Content"}</h4>
+          <Field label={de ? "Zusammenfassung" : "Summary"}>
+            <input value={editor.summary} onChange={(event) => set("summary", event.target.value)} maxLength={256} />
+          </Field>
+          <Field label={de ? "Text" : "Body"}>
+            <textarea value={editor.body} onChange={(event) => set("body", event.target.value)} rows={6} />
+          </Field>
 
           <h4>{de ? "Medien" : "Media"}</h4>
           <Field label={de ? "Bild-URL (externe Bilder bevorzugt)" : "Image URL (external images preferred)"}>
@@ -595,38 +654,19 @@ function PostEditor({
           ) : null}
 
           <div style={{ display: "flex", gap: 8, marginTop: 16, flexWrap: "wrap" }}>
-            <button type="button" className="btn btn-primary" onClick={save} disabled={busy}>
+            <button type="button" className="btn btn-primary" onClick={save} disabled={busy || invalidTerms}>
               {busy
                 ? (de ? "Wird gespeichert…" : "Saving…")
                 : editor.status === "draft" ? (de ? "Entwurf speichern" : "Save draft") : (de ? "Speichern" : "Save")}
             </button>
-            <button type="button" className="btn btn-outline" onClick={saveAsTemplate} disabled={busy}>
+            <button type="button" className="btn btn-outline" onClick={saveAsTemplate} disabled={busy || invalidTerms}>
               {de ? "Als Vorlage speichern" : "Save as template"}
             </button>
             {hasUnsavedChanges ? <span className="badge badge-warn">{de ? "Ungespeicherte Änderungen" : "Unsaved changes"}</span> : null}
           </div>
         </>
       )}
-      <ConfirmDialog
-        open={confirmDiscard}
-        title={de ? "Ungespeicherte Änderungen verwerfen?" : "Discard unsaved changes?"}
-        body={de ? "Deine Änderungen wurden noch nicht gespeichert." : "Your edits have not been saved."}
-        confirmLabel={de ? "Verwerfen" : "Discard"}
-        danger
-        onConfirm={() => {
-          setConfirmDiscard(false);
-          if (blocker.state === "blocked") {
-            setDirty(false);
-            blocker.proceed();
-          } else {
-            onClose();
-          }
-        }}
-        onCancel={() => {
-          setConfirmDiscard(false);
-          if (blocker.state === "blocked") blocker.reset();
-        }}
-      />
+      {dialog}
     </div>
   );
 }
@@ -743,7 +783,7 @@ function MonthlyOverview({ refresh }: { refresh: () => void }) {
   const [result, setResult] = useState("");
   const [busy, setBusy] = useState(false);
   return (
-    <form className="btn-row" onSubmit={async event => {
+    <form className="btn-row admin-overview" onSubmit={async event => {
       event.preventDefault();
       setBusy(true);
       try {
@@ -771,13 +811,17 @@ export function PostsPanel() {
   const locale = useCurrentLocale();
   const de = locale === "de";
 
+  const [q, setQuery] = useState("");
+  const [upcoming, setUpcoming] = useState(false);
+  const [page, setPage] = useState(1);
   const posts = useAsync(
-    () => data.getAdminPosts(filter === "all" ? undefined : { status: filter }),
-    [filter],
+    () => data.getAdminPosts({ status: filter === "all" ? undefined : filter, page, q, upcoming }),
+    [data, filter, page, q, upcoming],
   );
 
   const openPost = async (post: AdminPost) => {
-    setEditing(await data.getAdminPost(post.id));
+    const opened = await data.getAdminPost(post.id);
+    setEditing(current => current ?? opened);
   };
 
   return (
@@ -788,7 +832,7 @@ export function PostsPanel() {
         sub={de
           ? "Entwürfe bleiben privat, geplante Beiträge werden zum Veröffentlichungszeitpunkt automatisch öffentlich (Europe/Berlin)."
           : "Drafts stay private, scheduled posts go public automatically at their publication time (Europe/Berlin)."}
-        actions={
+        actions={editing === null &&
           <button type="button" className="btn btn-primary" onClick={() => setEditing("new")}>
             {de ? "Neuer Beitrag" : "New post"}
           </button>
@@ -816,17 +860,29 @@ export function PostsPanel() {
             </button>
           </div>
           {tab === "templates" ? (
-            <TemplatesTab onUse={(post) => setEditing(post)} />
+            <TemplatesTab onUse={(post) => setEditing(current => current ?? post)} />
           ) : (
             <>
               <MonthlyOverview refresh={posts.reload} />
+              {data.isDemo && <p className="page-sub">{de
+                ? "Demo: Änderungen an Beiträgen sind nur in dieser Verwaltung bis zum Neuladen sichtbar."
+                : "Demo: post edits appear only in this admin list until reload, not in the public feed."}</p>}
+              <div className="admin-filterbar">
+                <label>{de ? "Titelsuche" : "Search titles"}
+                  <input type="search" value={q} onChange={event => { setQuery(event.target.value); setPage(1); }} />
+                </label>
+                <label className="check-row"><input type="checkbox" checked={upcoming} onChange={event => {
+                  setUpcoming(event.target.checked);
+                  setPage(1);
+                }} />{de ? "Nächste Events zuerst" : "Upcoming events only"}</label>
+              </div>
               <div className="filter-buttons" role="group" aria-label={de ? "Beitragsstatus" : "Post status"}>
                 {STATUS_FILTERS.map((status) => (
                   <button
                     key={status}
                     type="button"
                     className={`btn btn-sm ${filter === status ? "btn-primary" : "btn-ghost"}`}
-                    onClick={() => setFilter(status)}
+                    onClick={() => { setFilter(status); setPage(1); }}
                   >
                     {de ? statusLabel(status, locale) : status}
                   </button>
@@ -879,6 +935,11 @@ export function PostsPanel() {
                   </tbody>
                 </table></div>
               )}
+              {(page > 1 || (posts.data?.pages ?? 0) > 1) && <div className="btn-row">
+                <button className="btn btn-outline btn-sm" disabled={page === 1} onClick={() => setPage(page - 1)}>{de ? "Zurück" : "Previous"}</button>
+                <span>{page} / {posts.data?.pages ?? "…"}</span>
+                <button className="btn btn-outline btn-sm" disabled={!posts.data || page >= posts.data.pages} onClick={() => setPage(page + 1)}>{de ? "Weiter" : "Next"}</button>
+              </div>}
             </>
           )}
         </>

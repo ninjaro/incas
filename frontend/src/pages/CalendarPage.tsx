@@ -5,13 +5,12 @@ import type { CSSProperties } from "react";
 import { useSearchParams } from "react-router-dom";
 
 import type { PublicPost } from "../api/types";
-import { EventCard, EventDate, EventLink, EventMarker, EventPaymentNotice, EventTitle } from "../components/events";
+import { EventCard, EventLink } from "../components/events";
 import { EmptyState, ErrorState, Loading } from "../components/ui";
 import { sortEvents } from "./eventFormats";
 import { localizeDemoEvent } from "../data/fixtures";
 import { useData } from "../data/DataProviderContext";
 import { getEventKind } from "../domain/eventKinds";
-import { usePublicTheme } from "../features/themes/usePublicTheme";
 import { useAsync } from "../hooks/useAsync";
 import { useLocale } from "../i18n/LocaleContext";
 
@@ -42,46 +41,6 @@ export function buildCells(year: number, month: number, events: PublicPost[]): D
     const key = dateKey(date);
     return { date, inMonth: date.getMonth() === month - 1, events: days.get(key) ?? [] };
   });
-}
-
-export function groupEventsByWeek(events: PublicPost[]) {
-  const groups = new Map<string, { start: Date; events: PublicPost[] }>();
-  [...events]
-    .sort((left, right) => (left.startsAt ?? "").localeCompare(right.startsAt ?? ""))
-    .forEach((event) => {
-      if (!event.startsAt) return;
-      const start = berlinDay(event.startsAt);
-      start.setHours(0, 0, 0, 0);
-      start.setDate(start.getDate() - ((start.getDay() + 6) % 7));
-      const key = dateKey(start);
-      const group = groups.get(key) ?? { start, events: [] };
-      group.events.push(event);
-      groups.set(key, group);
-    });
-  return [...groups.values()];
-}
-
-export const CALENDAR_RENDERER_IDS = [
-  "month", "public-grid", "agenda", "timeline", "board", "cards", "table",
-] as const;
-
-function DayDialog({ cell, locale, onClose }: { cell: DayCell; locale: string; onClose: () => void }) {
-  const closeRef = useRef<HTMLButtonElement>(null);
-  const dialogRef = useRef<HTMLElement>(null);
-  const de = locale === "de";
-  useEffect(() => {
-    const previous = document.activeElement as HTMLElement | null;
-    closeRef.current?.focus();
-    return () => previous?.focus();
-  }, []);
-  return (
-    <div className="dialog-backdrop" onClick={onClose}>
-      <section ref={dialogRef} className="dialog calendar-day-dialog" role="dialog" aria-modal="true" aria-labelledby="calendar-day-title" onClick={(event) => event.stopPropagation()} onKeyDown={(event) => { if (event.key === "Escape") onClose(); }}>
-        <div className="dialog-title-row"><h2 id="calendar-day-title">{new Intl.DateTimeFormat(locale, { weekday: "long", day: "numeric", month: "long", year: "numeric" }).format(cell.date)}</h2><button ref={closeRef} type="button" className="btn btn-ghost btn-sm" onClick={onClose} aria-label={de ? "Schließen" : "Close"}>x</button></div>
-        {cell.events.map((event) => <div className="calendar-dialog-event" key={event.slug}><EventCard event={event} locale={locale} compact />{event.summary ? <p>{event.summary}</p> : null}<EventLink to={`/events/${event.slug}`}>{de ? "Eventdetails öffnen" : "Open event details"}</EventLink></div>)}
-      </section>
-    </div>
-  );
 }
 
 /* Design (Calendar.html): colour-coded filter chips above the grid. */
@@ -125,14 +84,13 @@ function CalendarEntry({ event, locale }: { event: PublicPost; locale: string })
   );
 }
 
-function MonthGrid({ year, month, events, locale, minimal = false }: { year: number; month: number; events: PublicPost[]; locale: string; minimal?: boolean }) {
-  const [selected, setSelected] = useState<DayCell | null>(null);
+function MonthGrid({ year, month, events, locale }: { year: number; month: number; events: PublicPost[]; locale: string }) {
   const cells = buildCells(year, month, events);
   const weekdays = Array.from({ length: 7 }, (_, index) => new Intl.DateTimeFormat(locale, { weekday: "short" }).format(new Date(2026, 0, 5 + index)));
   const today = dateKey(berlinDay(new Date()));
   return (
     <>
-      <div className={`cal-grid${minimal ? " is-public-grid" : ""}`} role="grid" aria-label={new Intl.DateTimeFormat(locale, { month: "long", year: "numeric" }).format(new Date(year, month - 1, 1))}>
+      <div className="cal-grid" role="grid" aria-label={new Intl.DateTimeFormat(locale, { month: "long", year: "numeric" }).format(new Date(year, month - 1, 1))}>
         <div className="cal-grid-row" role="row">
           {weekdays.map((weekday) => <div key={weekday} className="cal-grid-head" role="columnheader">{weekday}</div>)}
         </div>
@@ -142,10 +100,6 @@ function MonthGrid({ year, month, events, locale, minimal = false }: { year: num
           const weekend = cell.date.getDay() === 0 || cell.date.getDay() === 6;
           const eventState = hasEvents ? (cell.events.some((event) => event.isLive) ? " has-upcoming" : " has-archived") : "";
           const classes = `cal-cell${cell.inMonth ? "" : " is-outside"}${weekend ? " is-weekend" : ""}${isToday ? " is-today" : ""}${hasEvents ? " has-events" : ""}${eventState}`;
-          if (minimal) {
-            const eventLabel = locale === "de" ? `${cell.events.length} Events` : `${cell.events.length} events`;
-            return <button key={dateKey(cell.date)} type="button" className={classes} role="gridcell" aria-current={isToday ? "date" : undefined} aria-label={`${new Intl.DateTimeFormat(locale, { day: "numeric", month: "long" }).format(cell.date)}${hasEvents ? `, ${eventLabel}` : ""}`} onClick={() => hasEvents ? setSelected(cell) : setSelected(null)}><span>{cell.date.getDate()}</span></button>;
-          }
           if (!cell.inMonth) {
             // Design (Calendar.html): outside-month cells stay empty and faded.
             return <div key={dateKey(cell.date)} className={classes} role="gridcell" />;
@@ -158,7 +112,6 @@ function MonthGrid({ year, month, events, locale, minimal = false }: { year: num
           );
         })}</div>)}
       </div>
-      {selected ? <DayDialog cell={selected} locale={locale} onClose={() => setSelected(null)} /> : null}
     </>
   );
 }
@@ -168,34 +121,9 @@ function Agenda({ events, locale }: { events: PublicPost[]; locale: string }) {
   return <div className="agenda-list">{events.map((event) => <EventCard key={event.slug} event={event} locale={locale} compact />)}</div>;
 }
 
-function Timeline({ events, locale }: { events: PublicPost[]; locale: string }) {
-  if (!events.length) return <EmptyState>{locale === "de" ? "Keine Events in diesem Monat." : "No events this month."}</EmptyState>;
-  const de = locale === "de";
-  return <div className="timeline-weeks">{groupEventsByWeek(events).map((group) => <section className="timeline-week" key={dateKey(group.start)}><h2>{de ? "Woche ab" : "Week of"} {new Intl.DateTimeFormat(locale, { day: "numeric", month: "long" }).format(group.start)}</h2><div className="timeline-list">{group.events.map((event) => <article key={event.slug} className="timeline-item"><EventMarker eventKind={event.eventKind} />{event.startsAt ? <EventDate start={event.startsAt} end={event.endsAt} locale={locale} /> : null}<EventLink to={`/events/${event.slug}`}><EventTitle title={event.title} /></EventLink><p>{event.summary}</p>{event.registration ? <EventPaymentNotice event={event} locale={locale} /> : null}</article>)}</div></section>)}</div>;
-}
-
-function Board({ events, locale }: { events: PublicPost[]; locale: string }) {
-  if (!events.length) return <EmptyState>{locale === "de" ? "Keine Events in diesem Monat." : "No events this month."}</EmptyState>;
-  return <div className="calendar-board">{events.map((event, index) => {
-    const date = event.startsAt ? berlinDay(event.startsAt) : null;
-    return <article key={event.slug} className={`calendar-board-item board-tone-${index % 3}`}><EventLink className="calendar-board-link card-primary-link" to={`/events/${event.slug}`} aria-label={event.title.full}><div className="calendar-board-date">{date ? <><strong>{date.getDate()}</strong><span>{new Intl.DateTimeFormat(locale, { month: "short" }).format(date)}</span></> : null}</div><div><div className="event-card-type"><EventMarker eventKind={event.eventKind} />{event.eventKind ? getEventKind(event.eventKind)?.label[locale === "de" ? "de" : "en"] : null}</div><EventTitle title={event.title} /><p>{event.summary}</p>{event.registration ? <EventPaymentNotice event={event} locale={locale} /> : null}</div></EventLink></article>;
-  })}</div>;
-}
-
-function CardList({ events, locale }: { events: PublicPost[]; locale: string }) {
-  return events.length ? <div className="event-grid">{events.map((event) => <EventCard key={event.slug} event={event} locale={locale} />)}</div> : <EmptyState>{locale === "de" ? "Keine Events in diesem Monat." : "No events this month."}</EmptyState>;
-}
-
-function EventTable({ events, locale }: { events: PublicPost[]; locale: string }) {
-  const de = locale === "de";
-  if (!events.length) return <EmptyState>{de ? "Keine Events in diesem Monat." : "No events this month."}</EmptyState>;
-  return <div className="table-wrap"><table className="data-table"><thead><tr><th>{de ? "Datum" : "Date"}</th><th>Event</th><th>{de ? "Typ" : "Type"}</th><th>{de ? "Anmeldung" : "Registration"}</th></tr></thead><tbody>{events.map((event) => <tr key={event.slug}><td>{event.startsAt ? <EventDate start={event.startsAt} locale={locale} /> : ""}</td><td><EventLink to={`/events/${event.slug}`}>{event.title.full}</EventLink></td><td>{event.eventKind ? getEventKind(event.eventKind)?.label[de ? "de" : "en"] : "-"}</td><td>{event.registration ? `${event.registration.placesRemaining}/${event.registration.capacity}` : "-"}</td></tr>)}</tbody></table></div>;
-}
-
 export function CalendarPage() {
   const data = useData();
   const { locale } = useLocale();
-  const { theme, isPreview } = usePublicTheme("calendar");
   const now = berlinDay(new Date());
   const [searchParams, setSearchParams] = useSearchParams();
   const match = searchParams.get("month")?.match(/^(\d{4})-(0[1-9]|1[0-2])$/);
@@ -277,7 +205,6 @@ export function CalendarPage() {
         <Coordinates />
         <h1>{de ? "Kalender" : "Calendar"}</h1>
       </header>
-      {isPreview ? <p className="notice notice-info">{de ? "Theme-Vorschau" : "Theme preview"}: <strong>{theme}</strong>.</p> : null}
       <div className="cal-controls" aria-label={de ? "Kalendersteuerung" : "Calendar controls"}>
         <button type="button" className="btn btn-outline btn-sm" onClick={() => shift(-1)}>{de ? "← Zurück" : "← Previous"}</button>
         <h2>{new Intl.DateTimeFormat(locale, { month: "long", year: "numeric" }).format(new Date(cursor.year, cursor.month - 1, 1))}</h2>
@@ -331,7 +258,7 @@ export function CalendarPage() {
           ? de ? `${events.length} Events in diesem Monat` : `${events.length} events this month`
           : de ? `${visibleEvents.length} von ${events.length} Events angezeigt` : `${visibleEvents.length} of ${events.length} events shown`}
       </p>
-      {calendar.loading ? <Loading /> : calendar.error ? <ErrorState error={calendar.error} onRetry={calendar.reload} /> : theme === "agenda" || (theme === "month" && compact) ? <Agenda events={visibleEvents} locale={locale} /> : theme === "timeline" ? <Timeline events={visibleEvents} locale={locale} /> : theme === "board" ? <Board events={visibleEvents} locale={locale} /> : theme === "cards" ? <CardList events={visibleEvents} locale={locale} /> : theme === "table" ? <EventTable events={visibleEvents} locale={locale} /> : <MonthGrid year={cursor.year} month={cursor.month} events={visibleEvents} locale={locale} minimal={theme === "public-grid"} />}
+      {calendar.loading ? <Loading /> : calendar.error ? <ErrorState error={calendar.error} onRetry={calendar.reload} /> : compact ? <Agenda events={visibleEvents} locale={locale} /> : <MonthGrid year={cursor.year} month={cursor.month} events={visibleEvents} locale={locale} />}
     </>
   );
 }

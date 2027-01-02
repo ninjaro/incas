@@ -1,3 +1,4 @@
+import { useSession } from "../../auth/SessionContext";
 import { useState } from "react";
 
 import type { FormInboxEntry } from "../../api/types";
@@ -18,7 +19,8 @@ export function FormsInboxPanel() {
   const [query, setQuery] = useState("");
   const [busyId, setBusyId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const state = useAsync(() => data.getFormInbox({ type, status, q: query }), [data, type, status, query]);
+  const full = useSession().hasCapability("forms_full");
+  const state = useAsync(() => data.getFormInbox({ type, status, q: query }), [data, type, status, query, full]);
   const update = async (item: FormInboxEntry, input: { status?: string; isViewed?: boolean }) => {
     const key = `${item.type}-${item.id}`;
     setBusyId(key);
@@ -39,7 +41,10 @@ export function FormsInboxPanel() {
   const typeLabel = (value: string) => de
     ? value === "contact" ? "Kontakt" : value === "suggestion" ? "Vorschlag" : value
     : value;
-  const card = (item: FormInboxEntry) => <><div className="card-heading"><div><small>{item.publicId} / {typeLabel(item.type)}</small><h3>{item.name || (item.redacted ? (de ? "(verborgen – benötigt Zugriff auf alle Details)" : "(hidden — needs full-detail access)") : "—")}</h3></div><StatusBadge status={item.status} /></div>{item.redacted ? <p><em>{item.email}</em></p> : <p><a href={`mailto:${item.email}`}>{item.email}</a>{item.phone ? ` / ${item.phone}` : ""}</p>}<strong>{item.subject}</strong>{item.message ? <p>{item.message}</p> : null}{actions(item)}</>;
+  const message = (item: FormInboxEntry) => full && !item.redacted && item.message
+    ? <details><summary>{item.subject || item.publicId}</summary><p>{item.message}</p>{item.phone && <p>{item.phone}</p>}</details>
+    : <strong>{item.subject}</strong>;
+  const card = (item: FormInboxEntry) => <><div className="card-heading"><div><small>{item.publicId} / {typeLabel(item.type)}</small><h3>{item.name || (item.redacted ? (de ? "(verborgen – benötigt Zugriff auf alle Details)" : "(hidden — needs full-detail access)") : "—")}</h3></div><StatusBadge status={item.status} /></div>{item.redacted ? <p><em>{item.email}</em></p> : <p><a href={`mailto:${item.email}`}>{item.email}</a></p>}{message(item)}{actions(item)}</>;
 
   return <>
     <PageHeader kicker="Admin" title={de ? "Formular-Eingang" : "Forms inbox"} sub={de ? "Kontaktanfragen und Eventvorschläge in einer gemeinsamen Ansicht." : "Contact requests and event suggestions share one synchronized data view."} />
@@ -49,6 +54,6 @@ export function FormsInboxPanel() {
       <label><span className="sr-only">{de ? "Formularstatus" : "Form status"}</span><select aria-label={de ? "Formularstatus" : "Form status"} value={status} onChange={(event) => setStatus(event.target.value)}><option value="">{de ? "Alle Status" : "All statuses"}</option>{STATUSES.map((value) => <option key={value} value={value}>{statusLabel(value, locale)}</option>)}</select></label>
     </div>
     {error ? <p className="notice notice-bad" role="alert">{error}</p> : null}
-    {state.loading ? <Loading /> : state.error || !state.data ? <ErrorState error={state.error} onRetry={state.reload} /> : <DataViews items={state.data.items} keyFor={(item) => `${item.type}-${item.id}`} columns={de ? ["Referenz", "Kontakt", "Betreff", "Status", "Aktionen"] : ["Reference", "Contact", "Subject", "Status", "Actions"]} renderCells={(item) => [item.publicId, <span>{item.name || "—"}<br/>{item.redacted ? <em>{item.email}</em> : <a href={`mailto:${item.email}`}>{item.email}</a>}</span>, <span title={item.message}>{item.subject}</span>, <StatusBadge status={item.status} />, actions(item)]} renderCard={card} empty={de ? "Keine passenden Einsendungen." : "No matching form submissions."} />}
+    {state.loading ? <Loading /> : state.error || !state.data ? <ErrorState error={state.error} onRetry={state.reload} /> : <DataViews section="forms" items={state.data.items} keyFor={(item) => `${item.type}-${item.id}`} columns={de ? ["Referenz", "Kontakt", "Betreff", "Status", "Aktionen"] : ["Reference", "Contact", "Subject", "Status", "Actions"]} renderCells={(item) => [item.publicId, <span>{item.name || "—"}<br/>{item.redacted ? <em>{item.email}</em> : <a href={`mailto:${item.email}`}>{item.email}</a>}</span>, message(item), <StatusBadge status={item.status} />, actions(item)]} renderCard={card} empty={de ? "Keine passenden Einsendungen." : "No matching form submissions."} />}
   </>;
 }

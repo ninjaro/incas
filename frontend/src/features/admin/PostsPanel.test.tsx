@@ -51,3 +51,32 @@ describe("post editor UI", () => {
     await waitFor(() => expect(screen.queryByText("unsafe()")).not.toBeInTheDocument());
   });
 });
+
+it("only starts a new blank draft after closing an existing editor", async () => {
+  const user = userEvent.setup();
+  await renderPosts();
+  await user.click((await screen.findAllByRole("button", { name: "Edit" }))[0]);
+  expect(await screen.findByLabelText("URL slug")).not.toHaveValue("");
+  expect(screen.queryByRole("button", { name: "New post" })).toBeNull();
+  await user.click(screen.getByRole("button", { name: "Close" }));
+  await user.click(screen.getByRole("button", { name: "New post" }));
+  expect(screen.getByLabelText("Title")).toHaveValue("");
+  expect(screen.queryByLabelText("URL slug")).toBeNull();
+  expect(screen.getByLabelText("Status")).toHaveValue("draft");
+});
+
+it("warns before saving an incompatible manual limit", async () => {
+  const user = userEvent.setup();
+  await renderPosts();
+  await user.click(screen.getByRole("button", { name: "New post" }));
+  await user.selectOptions(screen.getByLabelText("Event type"), "trip");
+  await user.clear(screen.getByLabelText("Limit"));
+  await user.type(screen.getByLabelText("Limit"), "64");
+  await user.selectOptions(screen.getByLabelText("Event type"), "board_games");
+  expect(screen.getByLabelText("Limit")).toHaveValue(64);
+  expect(screen.getByRole("alert")).toHaveTextContent("Conflict");
+  expect(screen.getByRole("button", { name: "Save draft" })).toBeDisabled();
+  await user.click(screen.getByText("Use event defaults"));
+  expect(screen.queryByLabelText("Limit")).toBeNull();
+  expect(screen.getByRole("button", { name: "Save draft" })).toBeEnabled();
+});

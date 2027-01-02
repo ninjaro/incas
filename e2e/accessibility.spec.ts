@@ -41,47 +41,49 @@ test("primary public and admin surfaces pass automated WCAG checks", async ({ pa
 
   await unlockDemoAdmin(page, "demo-review");
   await page.goto("/#/about/team?previewTheme=spotlight");
-  await expect(page.locator(".team-spotlight-row").first()).toBeVisible();
+  await expect(page.locator(".team-hero .photo-tape").first()).toBeVisible();
   await expectNoA11yViolations(page);
 
   await unlockDemoAdmin(page);
   await expectNoA11yViolations(page);
-  await page.getByRole("link", { name: "Forms Inbox", exact: true }).click();
+  await page.locator(".admin-sidenav").getByRole("link", { name: "Forms Inbox", exact: true }).click();
   await expectNoA11yViolations(page);
 });
 
-for (const width of [390, 560, 561, 1200]) test(`public grid dates, filters and keyboard dialog at ${width}px`, async ({ page }) => {
+for (const width of [390, 560, 561, 1200]) test(`calendar dates, filters and keyboard links at ${width}px`, async ({ page }) => {
   await page.setViewportSize({ width, height: 900 });
   await unlockDemoAdmin(page, "demo-review");
   await page.evaluate(() => {
     window.location.hash = "/calendar?previewTheme=public-grid";
   });
-  const eventDay = page.locator(".cal-cell.has-events").filter({ has: page.locator("span") }).first();
-  const grid = page.locator(".cal-grid.is-public-grid");
-  await expect(grid.locator(".cal-cell:visible")).toHaveCount(35);
-  expect(await grid.evaluate(el => getComputedStyle(el).gridTemplateColumns.split(" ").length)).toBe(7);
-  const count = await grid.locator(".has-events").count();
+  const grid = page.locator(width <= 960 ? ".agenda-list" : ".cal-grid");
+  const entries = grid.locator(width <= 960 ? ".event-card-main" : ".cal-chip");
+  await expect(entries.first()).toBeVisible();
+  if (width > 960) {
+    await expect(grid.locator(".cal-cell:visible")).toHaveCount(35);
+    expect(await grid.evaluate(el => getComputedStyle(el).gridTemplateColumns.split(" ").length)).toBe(7);
+  }
+  const count = await entries.count();
   if (width <= 560) await page.locator(".cal-drop-toggle").click();
   await page.locator(".cal-filter:not(.is-all)").first().click();
   if (width <= 560) await page.keyboard.press("Escape");
-  await expect.poll(() => grid.locator(".has-events").count()).toBeLessThan(count);
-  const filtered = await grid.locator(".has-events").count();
+  await expect.poll(() => entries.count()).toBeLessThan(count);
+  const filtered = await entries.count();
   expect(filtered).toBeGreaterThan(0);
-  await eventDay.focus();
+  await entries.first().focus();
   await page.keyboard.press("Enter");
-  await expect(page.getByRole("dialog")).toBeVisible();
-  await page.keyboard.press("Escape");
-  await expect(page.getByRole("dialog")).toHaveCount(0);
-  await expect(eventDay).toBeFocused();
+  await expect(page.locator(".event-detail")).toBeVisible();
+  await page.goBack();
+  await expect(entries).toHaveCount(filtered);
   await page.getByLabel("Year", { exact: true }).fill("2099");
   await expect(page).toHaveURL(/month=2099-/);
-  await expect(grid.locator(".has-events")).toHaveCount(0);
+  await expect(entries).toHaveCount(0);
   await page.getByRole("button", { name: "Today" }).click();
-  await expect(grid.locator(".has-events")).toHaveCount(filtered);
+  await expect(entries).toHaveCount(filtered);
   if (width <= 560) await page.locator(".cal-drop-toggle").click();
   await expect(page.locator(".cal-filter:not(.is-all)").first()).toHaveAttribute("aria-pressed", "true");
   await page.getByRole("button", { name: "Everything" }).click();
-  await expect(grid.locator(".has-events")).toHaveCount(count);
+  await expect(entries).toHaveCount(count);
 });
 
 test("field errors are associated with their controls", async ({ page }) => {
@@ -133,6 +135,6 @@ test("dark appearance is public but minutes require authorization", async ({ pag
   await page.locator(".admin-content").waitFor();
   await expectNoA11yViolations(page);
   await page.goto("/#/calendar?previewTheme=public-grid");
-  await page.locator(".is-public-grid .has-events").first().click();
+  await page.locator(".cal-chip").first().waitFor();
   await expectNoA11yViolations(page);
 });

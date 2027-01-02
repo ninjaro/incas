@@ -21,7 +21,8 @@ export async function freezeTime(page: Page) {
 
 export async function unlockDemoAdmin(page: Page, key = "demo-admin") {
   await page.goto("/#/admin");
-  await page.getByLabel("Activate another key").fill(key);
+  if (await page.locator(".admin-access").count()) await page.locator(".admin-access > summary").click();
+  await page.getByLabel("Access key", { exact: true }).fill(key);
   await page.getByRole("button", { name: "Unlock" }).click();
-  await page.getByText("Unlocked:").waitFor();
+  await page.getByText("Access unlocked.").waitFor();
 }

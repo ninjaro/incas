@@ -58,7 +58,7 @@ test("About navigation, route focus, and section boundaries are canonical", asyn
   await expect(page).toHaveURL(/#\/about\/team$/);
   await unlockDemoAdmin(page, "demo-review");
   await page.goto("/#/about/team?previewTheme=spotlight");
-  await expect(page.locator(".team-spotlight-row").first()).toBeVisible();
+  await expect(page.locator(".team-hero .photo-tape").first()).toBeVisible();
 
   for (const [route, title] of [
     ["/about", "What is INCAS"],
@@ -166,7 +166,7 @@ test("landing stays in the HashRouter route and shows upcoming events above the 
 test("access-key activation cleans the URL after body-based unlock", async ({ page }) => {
   await page.goto("/#/admin?accessKey=demo-review");
   await expect(page).toHaveURL(/#\/admin$/);
-  await expect(page.getByRole("link", { name: "Themes", exact: true }))
+  await expect(page.locator(".admin-sidenav").getByRole("link", { name: /Recipe book/ }))
     .not.toHaveAttribute("aria-disabled", "true");
   expect(page.url()).not.toContain("demo-review");
 });
@@ -220,15 +220,15 @@ test("karaoke request is scoped to its event and remains trackable", async ({ pa
   await expect(page.getByText("Browser Song")).toBeVisible();
 });
 
-test("capabilities unlock without logout and enable theme preview/voting", async ({ page }) => {
+test("old layout links cannot change the approved public pages", async ({ page }) => {
   await unlockDemoAdmin(page, "demo-review");
-  await page.getByRole("link", { name: "Themes", exact: true }).click();
-  const calendar = page.getByRole("region", { name: "Calendar" });
-  const publicGrid = calendar.locator(".theme-option").filter({ hasText: "Public Month Grid" });
-  await publicGrid.getByRole("button", { name: "Vote" }).click();
-  await expect(publicGrid.getByRole("button", { name: "Voted" })).toBeVisible();
-  await publicGrid.getByRole("link", { name: "Preview" }).click();
-  await expect(page.locator(".cal-grid.is-public-grid")).toBeVisible();
+  await page.goto("/#/admin/themes");
+  await expect(page).toHaveURL(/#\/admin$/);
+  await expect(page.locator(".admin-sidenav")).not.toContainText("Themes");
+  await page.goto("/#/calendar?previewTheme=public-grid");
+  await expect(page.locator(".cal-grid .cal-chip").first()).toBeVisible();
+  await page.goto("/#/tandem?previewTheme=classic");
+  await expect(page.getByText("Step 1 of 3")).toBeVisible();
 });
 
 test("@mobile mobile menu overlays content and closes after navigation", async ({ page }) => {

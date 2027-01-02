@@ -15,7 +15,7 @@ import { PaymentsPanel } from "../features/admin/PaymentsPanel";
 import { SocialPublicationsPanel } from "../features/admin/SocialPublicationsPanel";
 import { PostsPanel } from "../features/admin/PostsPanel";
 import { TandemPanel } from "../features/admin/TandemPanel";
-import { ThemesPanel } from "../features/admin/ThemesPanel";
+import { sections } from "../features/admin/sections";
 import { capabilityLabel } from "../features/admin/labels";
 import { PublicLayout } from "../layouts/PublicLayout";
 import { NotFound } from "../components/PublicPageState";
@@ -59,12 +59,26 @@ function RequireCapability({
           {de ? "Dieser Bereich benötigt die Berechtigung" : "This panel requires the capability"}{" "}
           <strong>{capabilityLabel(capability, locale, session.capabilityLabels)}</strong>.
         </p>
-        <p>{de ? "Aktiviere links einen passenden Zugangsschlüssel. Eine Abmeldung ist nicht nötig." : "Activate a matching access key in the sidebar. No logout is needed."}</p>
+        <p>{de ? "Aktiviere einen passenden Zugangsschlüssel." : "Activate a matching access key."}</p>
       </div>
     );
   }
   return <>{children}</>;
 }
+
+const panels: Record<typeof sections[number]["to"], ReactNode> = {
+  "/admin/cafe-tutors": <TutorPanel />,
+  "/admin/minutes": <WikiPage />,
+  "/admin/posts": <PostsPanel />,
+  "/admin/social": <SocialPublicationsPanel />,
+  "/admin/registrations": <EventRegistrationsPanel />,
+  "/admin/payments": <PaymentsPanel />,
+  "/admin/forms": <FormsInboxPanel />,
+  "/admin/access-keys": <AccessKeysPanel />,
+  "/admin/food": <Suspense fallback={<Loading />}><RecipeBook /></Suspense>,
+  "/admin/karaoke": <KaraokePanel />,
+  "/admin/tandem": <TandemPanel />,
+};
 
 const routes = [
   {
@@ -108,63 +122,11 @@ const routes = [
         element: <AdminLayout />,
         children: [
           { index: true, element: <DashboardPage /> },
-          { path: "cafe-tutors", element: <RequireCapability capability="cafe_tutors"><TutorPanel /></RequireCapability> },
-          { path: "food", element: <RequireCapability capability="theme_review">
-            <Suspense fallback={<Loading />}><RecipeBook /></Suspense>
-          </RequireCapability> },
-          { path: "minutes", element: <RequireCapability capability="minutes"><WikiPage /></RequireCapability> },
-          {
-            path: "posts",
-            element: (
-              <RequireCapability capability="posts">
-                <PostsPanel />
-              </RequireCapability>
-            ),
-          },
-          {
-            path: "registrations",
-            element: <RequireCapability capability="event_registrations_view"><EventRegistrationsPanel /></RequireCapability>,
-          },
-          {
-            path: "forms",
-            element: <RequireCapability capability="forms_triage"><FormsInboxPanel /></RequireCapability>,
-          },
-          {
-            path: "access-keys",
-            element: <RequireCapability capability="access_keys"><AccessKeysPanel /></RequireCapability>,
-          },
-          {
-            path: "payments",
-            element: <RequireCapability capability="event_registrations"><PaymentsPanel /></RequireCapability>,
-          },
-          {
-            path: "social",
-            element: <RequireCapability capability="posts"><SocialPublicationsPanel /></RequireCapability>,
-          },
-          {
-            path: "themes",
-            element: (
-              <RequireCapability capability="theme_review">
-                <ThemesPanel />
-              </RequireCapability>
-            ),
-          },
-          {
-            path: "karaoke",
-            element: (
-              <RequireCapability capability="karaoke_queue">
-                <KaraokePanel />
-              </RequireCapability>
-            ),
-          },
-          {
-            path: "tandem",
-            element: (
-              <RequireCapability capability="language_tandem_blind">
-                <TandemPanel />
-              </RequireCapability>
-            ),
-          },
+          { path: "themes", element: <Navigate to="/admin" replace /> },
+          ...sections.map(({ to, capability }) => ({
+            path: to,
+            element: <RequireCapability capability={capability}>{panels[to]}</RequireCapability>,
+          })),
         ],
       },
       { path: "*", element: <NotFound /> },

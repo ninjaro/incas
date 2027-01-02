@@ -13,7 +13,6 @@ from app.models import (
     EVENT_REGISTRATION_STATUS_APPROVED,
     EVENT_REGISTRATION_STATUS_WAITING_LIST,
     EventRegistration,
-    PageThemeSelection,
     Post,
     PostSlugRedirect,
     SocialPublication,
@@ -32,7 +31,6 @@ from app.site_content import (
     get_site_page,
     t,
 )
-from app.themes_registry import THEME_PAGES, resolve_public_theme
 
 
 def _serialize_map(item):
@@ -253,14 +251,14 @@ def get_public_items():
 
 @api_bp.get("/public/config")
 def api_public_config():
-    selections = {row.page_id: row.theme_id for row in PageThemeSelection.query.all()}
     payment_provider = get_payment_provider()
     social_mode = current_app.config.get("SOCIAL_PROVIDER_MODE", "mock")
     return jsonify(
         {
+            # Keep the read-only response shape for older clients.
             "themes": {
-                page_id: resolve_public_theme(page_id, selections.get(page_id))
-                for page_id in THEME_PAGES
+                "landing": "hero", "calendar": "month", "language_tandem": "steps",
+                "team": "grid", "admin_dashboard": "compact",
             },
             "integrations": {
                 "payment": {

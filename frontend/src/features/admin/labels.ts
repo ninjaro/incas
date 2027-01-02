@@ -18,8 +18,7 @@ const GERMAN_CAPABILITY_LABELS: Record<string, string> = {
   language_tandem_blind: "Tandem-Matching (anonym)",
   language_tandem_private: "Tandem-Kontaktdaten",
   language_tandem_corrections: "Tandem-Korrekturen",
-  theme_review: "Theme-Prüfung und Abstimmung",
-  theme_force: "Theme erzwingen",
+  recipe_book: "Rezeptbuch (Experimentell)",
   karaoke_queue: "Karaoke-Warteschlange",
 };
 
@@ -28,6 +27,7 @@ export function capabilityLabel(
   locale: Locale,
   serverLabels: Record<string, string> = {},
 ): string {
+  if (capability === "theme_review" || capability === "theme_force") capability = "recipe_book";
   if (locale === "de" && GERMAN_CAPABILITY_LABELS[capability]) {
     return GERMAN_CAPABILITY_LABELS[capability];
   }

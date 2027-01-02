@@ -5,7 +5,6 @@ import type {
   AccessKeyInfo,
   CreatedAccessKey,
   AdminPostsResponse,
-  AdminThemesResponse,
   CalendarResponse,
   ContactSubmission,
   ContentPageResponse,
@@ -22,7 +21,6 @@ import type {
   KaraokePublicEntry,
   KaraokeSubmission,
   Locale,
-  PageId,
   PaymentInfo,
   PostInput,
   PostTemplateInfo,
@@ -41,7 +39,6 @@ import type {
   TandemRequest,
   TandemReviewAction,
   TandemSubmission,
-  ThemeAuditEntry,
 } from "../api/types";
 
 /**
@@ -72,15 +69,6 @@ export interface DataProvider {
   getRegistration(publicId: string): Promise<RegistrationRecord>;
   recoverRegistration(eventSlug: string, email: string): Promise<{ accepted: true; message: string }>;
 
-  getAdminThemes(): Promise<AdminThemesResponse>;
-  voteTheme(page: PageId, theme: string): Promise<{ myVote: string; votes: Record<string, number> }>;
-  forceTheme(
-    page: PageId,
-    theme: string,
-    note?: string,
-  ): Promise<{ publicTheme: string; forcedAt: string; nextChangeAt: string }>;
-  getThemeAudit(page?: string): Promise<{ entries: ThemeAuditEntry[] }>;
-
   tutorSummary(slug: string): Promise<TutorSummary>;
   applyTutor(slug: string, input: TutorInput): Promise<unknown>;
   tutorDates(): Promise<TutorDate[]>;
@@ -90,7 +78,7 @@ export interface DataProvider {
   saveMinutes(id: number | null, title: string, html: string, attachment?: File): Promise<MeetingMinute>;
   refreshOverview(month: string): Promise<AdminPost>;
 
-  getAdminPosts(params?: { status?: string; page?: number }): Promise<AdminPostsResponse>;
+  getAdminPosts(params?: { status?: string; page?: number; q?: string; upcoming?: boolean }): Promise<AdminPostsResponse>;
   getAdminPost(id: number): Promise<AdminPost>;
   createPost(input: PostInput): Promise<AdminPost>;
   updatePost(id: number, input: PostInput): Promise<AdminPost>;

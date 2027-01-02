@@ -4,7 +4,7 @@ import type { PublicPost } from "../../api/types";
 import { useColorScheme } from "../../appearance/ColorScheme";
 import dayBoat from "./harbour-day.webp";
 import nightBoat from "./harbour-night.webp";
-import { ErrorState, Loading } from "../../components/ui";
+import { EmptyState, ErrorState, Loading, PageHeader } from "../../components/ui";
 import { useData } from "../../data/DataProviderContext";
 import { useAsync } from "../../hooks/useAsync";
 import { useLocale } from "../../i18n/LocaleContext";
@@ -117,17 +117,23 @@ export function TutorPanel() {
   if (dates.error) return <ErrorState error={dates.error} onRetry={dates.reload} />;
   return (
     <section>
-      <h1>{de ? "Café Lingua Sprachbetreuung" : "Café Lingua tutors"}</h1>
+      <PageHeader kicker="Admin" title={de ? "Café Lingua Sprachbetreuung" : "Café Lingua tutors"} />
+      {!dates.data?.length && <EmptyState>{de ? "Keine Termine." : "No upcoming dates."}</EmptyState>}
       {error && <p role="alert">{de ? "Änderung fehlgeschlagen." : "Change failed."}</p>}
       {dates.data?.map(date => {
         const confirmed = date.tutors.filter(t => t.confirmed);
         const languages = new Set(confirmed.map(t => languageKey(t.language)));
         const priority = (t: typeof date.tutors[number]) => t.confirmed ? 0 : languages.has(languageKey(t.language)) ? 2 : 1;
-        return <section className="card" key={date.slug}>
+        return <section className="card tutor-date" key={date.slug}>
           <h2>{whenLabel(date.startsAt, locale)} · {confirmed.length}/{date.limit}</h2>
-          {[...date.tutors].sort((a, b) => priority(a) - priority(b)).map(t => (
+          {[false, true].map(accepted => {
+            const tutors = date.tutors.filter(t => t.confirmed === accepted).sort((a, b) => priority(a) - priority(b));
+            return <div key={String(accepted)}>
+              <h3>{accepted ? (de ? "Bestätigt" : "Confirmed") : (de ? "Offen" : "Pending")} ({tutors.length})</h3>
+              {tutors.map(t => (
             <p key={t.id}>
-              <strong>{t.language}</strong> · {t.email}{" "}
+              <span><strong>{t.language}</strong> · {t.email}
+                {!accepted && languages.has(languageKey(t.language)) && (de ? " (weiterer Tisch)" : " (additional table)")}</span>{" "}
               <button type="button" className="btn btn-outline btn-sm" disabled={!t.confirmed && confirmed.length >= date.limit}
                 onClick={async () => {
                   setError(false);
@@ -139,7 +145,9 @@ export function TutorPanel() {
                   dates.reload();
                 }}>{t.confirmed ? (de ? "Bestätigung aufheben" : "Undo confirmation") : (de ? "Bestätigen" : "Confirm")}</button>
             </p>
-          ))}
+              ))}
+            </div>;
+          })}
         </section>;
       })}
     </section>

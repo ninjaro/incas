@@ -89,7 +89,7 @@ test("Café Lingua boats show only confirmed tables for the requested occurrence
   await page.goto("/#/admin/cafe-tutors");
   const table = page.locator(".admin-content .card").first();
   await expect(table.locator("h2")).toContainText("4/6");
-  await table.getByRole("button", { name: "Confirm", exact: true }).click();
+  await table.locator("p").filter({ hasText: "Arabic" }).getByRole("button", { name: "Confirm", exact: true }).click();
   await expect(table.locator("h2")).toContainText("5/6");
   await page.goto("/#/offers/cafe-lingua");
   await expect(harbour.locator("li")).toHaveText([...first, "Arabic"]);

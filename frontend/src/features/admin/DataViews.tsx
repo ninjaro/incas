@@ -1,19 +1,16 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 
 import { useCurrentLocale } from "../../i18n/LocaleContext";
 
-export type AdminViewMode = "table" | "grid" | "list";
+export type AdminViewMode = "table" | "grid";
 
-const VIEW_STORAGE_KEY = "incas.admin.view";
-const VIEW_EVENT = "incas-admin-view-change";
-const GERMAN_VIEW_LABELS: Record<AdminViewMode, string> = { table: "Tabelle", grid: "Raster", list: "Liste" };
-
-function readPreferredView(): AdminViewMode {
-  const stored = globalThis.localStorage?.getItem?.(VIEW_STORAGE_KEY);
-  return stored === "grid" || stored === "list" ? stored : "table";
+function readPreferredView(key: string): AdminViewMode {
+  const stored = globalThis.localStorage?.getItem?.(key);
+  return stored === "grid" ? "grid" : "table";
 }
 
 export function DataViews<T>({
+  section,
   items,
   keyFor,
   columns,
@@ -21,6 +18,7 @@ export function DataViews<T>({
   renderCard,
   empty,
 }: {
+  section: string;
   items: T[];
   keyFor: (item: T) => string | number;
   columns: string[];
@@ -28,25 +26,18 @@ export function DataViews<T>({
   renderCard: (item: T) => ReactNode;
   empty: ReactNode;
 }) {
-  const [view, setView] = useState<AdminViewMode>(readPreferredView);
+  const storageKey = "incas.admin.view." + section;
+  const [view, setView] = useState<AdminViewMode>(() => readPreferredView(storageKey));
   const de = useCurrentLocale() === "de";
-  useEffect(() => {
-    const synchronize = (event: Event) => {
-      const next = (event as CustomEvent<AdminViewMode>).detail;
-      if (next) setView(next);
-    };
-    window.addEventListener(VIEW_EVENT, synchronize);
-    return () => window.removeEventListener(VIEW_EVENT, synchronize);
-  }, []);
   const chooseView = (next: AdminViewMode) => {
-    globalThis.localStorage?.setItem?.(VIEW_STORAGE_KEY, next);
+    globalThis.localStorage?.setItem?.(storageKey, next);
     setView(next);
-    window.dispatchEvent(new CustomEvent(VIEW_EVENT, { detail: next }));
   };
+  const labels = de ? { table: "Tabelle", grid: "Karten" } : { table: "Table", grid: "Cards" };
   return (
     <>
       <div className="view-switcher" role="group" aria-label={de ? "Ansicht" : "View mode"}>
-        {(["table", "grid", "list"] as const).map((mode) => <button key={mode} type="button" className={`btn btn-sm ${view === mode ? "btn-primary" : "btn-ghost"}`} aria-pressed={view === mode} onClick={() => chooseView(mode)}>{de ? GERMAN_VIEW_LABELS[mode] : mode}</button>)}
+        {(["table", "grid"] as const).map((mode) => <button key={mode} type="button" className={`btn btn-sm ${view === mode ? "btn-primary" : "btn-ghost"}`} aria-pressed={view === mode} onClick={() => chooseView(mode)}>{labels[mode]}</button>)}
       </div>
       {!items.length ? <div className="state-box">{empty}</div> : view === "table" ? (
         <div className="table-wrap"><table className="data-table"><thead><tr>{columns.map((column) => <th key={column}>{column}</th>)}</tr></thead><tbody>{items.map((item) => <tr key={keyFor(item)}>{renderCells(item).map((cell, index) => <td key={columns[index] ?? index}>{cell}</td>)}</tr>)}</tbody></table></div>

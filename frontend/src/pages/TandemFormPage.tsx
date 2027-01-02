@@ -3,7 +3,6 @@ import { useMemo, useRef, useState, type FormEvent } from "react";
 import type { FormOptions, TandemSubmission } from "../api/types";
 import { Field, Loading, PageHeader } from "../components/ui";
 import { useData } from "../data/DataProviderContext";
-import { usePublicTheme } from "../features/themes/usePublicTheme";
 import { FormPrivacyNotice } from "../forms/FormPrivacyNotice";
 import { usePublicFormErrors } from "../forms/usePublicFormErrors";
 import { useAsync } from "../hooks/useAsync";
@@ -188,7 +187,7 @@ type FormSectionProps = {
   clearField: (field: string) => void;
 };
 
-function CompleteForm({ variant }: { variant: "steps" | "classic" }) {
+function CompleteForm() {
   const data = useData();
   const { locale } = useLocale();
   const de = locale === "de";
@@ -247,7 +246,7 @@ function CompleteForm({ variant }: { variant: "steps" | "classic" }) {
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
-    if (busy || (variant === "steps" && step !== 2)) return;
+    if (busy || (step !== 2)) return;
     if ((event.nativeEvent as SubmitEvent).submitter?.getAttribute("name") !== "confirm") return;
     const invalid = { ...validateStep(0), ...validateStep(1) };
     if (Object.keys(invalid).length) {
@@ -270,11 +269,11 @@ function CompleteForm({ variant }: { variant: "steps" | "classic" }) {
   return (
     <form ref={formErrors.formRef} className="card public-form tandem-form" onSubmit={submit} noValidate>
       {formErrors.errors.form ? <p ref={formErrors.alertRef} className="notice notice-bad" role="alert" tabIndex={-1}>{formErrors.errors.form}</p> : null}
-      {variant === "steps" ? <><p id="tandem-step-progress" className="form-progress" role="status">{de ? `Schritt ${step + 1} von 3` : `Step ${step + 1} of 3`}</p><nav className="tabs tandem-stepper" aria-label={de ? "Formularschritte" : "Form steps"} aria-describedby="tandem-step-progress">{[de ? "Profil" : "Profile", de ? "Sprachen" : "Languages", de ? "Präferenzen" : "Preferences"].map((label, index) => <button type="button" key={label} aria-current={step === index ? "step" : undefined} disabled={index > highestUnlockedStep} onClick={() => moveToStep(index)}>{index + 1}. {label}</button>)}</nav></> : null}
-      {(variant === "classic" || step === 0) ? <ProfileFields {...props} /> : null}
-      {(variant === "classic" || step === 1) ? <LanguageFields {...props} /> : null}
-      {(variant === "classic" || step === 2) ? <PreferenceFields form={form} setForm={setForm} errors={formErrors.errors} de={de} clearField={formErrors.clearField} /> : null}
-      {(variant === "classic" || step === 2) ? (
+      <p id="tandem-step-progress" className="form-progress" role="status">{de ? `Schritt ${step + 1} von 3` : `Step ${step + 1} of 3`}</p><nav className="tabs tandem-stepper" aria-label={de ? "Formularschritte" : "Form steps"} aria-describedby="tandem-step-progress">{[de ? "Profil" : "Profile", de ? "Sprachen" : "Languages", de ? "Präferenzen" : "Preferences"].map((label, index) => <button type="button" key={label} aria-current={step === index ? "step" : undefined} disabled={index > highestUnlockedStep} onClick={() => moveToStep(index)}>{index + 1}. {label}</button>)}</nav>
+      {(step === 0) ? <ProfileFields {...props} /> : null}
+      {(step === 1) ? <LanguageFields {...props} /> : null}
+      {(step === 2) ? <PreferenceFields form={form} setForm={setForm} errors={formErrors.errors} de={de} clearField={formErrors.clearField} /> : null}
+      {(step === 2) ? (
         <FormPrivacyNotice
           anchor="tandem"
           purpose={{
@@ -284,22 +283,20 @@ function CompleteForm({ variant }: { variant: "steps" | "classic" }) {
         />
       ) : null}
       <div className="form-actions">
-        {variant === "steps" && step > 0 ? <button type="button" className="btn btn-ghost" onClick={() => moveToStep(step - 1)}>{de ? "Zurück" : "Back"}</button> : null}
-        {variant === "steps" && step < 2 ? <button key="continue" type="button" className="btn btn-primary" onClick={() => moveToStep(step + 1)}>{de ? "Weiter" : "Continue"}</button> : <button key="confirm" name="confirm" type="submit" className="btn btn-primary" disabled={busy}>{busy ? "..." : de ? "Anmeldung senden" : "Submit registration"}</button>}
+        {step > 0 ? <button type="button" className="btn btn-ghost" onClick={() => moveToStep(step - 1)}>{de ? "Zurück" : "Back"}</button> : null}
+        {step < 2 ? <button key="continue" type="button" className="btn btn-primary" onClick={() => moveToStep(step + 1)}>{de ? "Weiter" : "Continue"}</button> : <button key="confirm" name="confirm" type="submit" className="btn btn-primary" disabled={busy}>{busy ? "..." : de ? "Anmeldung senden" : "Submit registration"}</button>}
       </div>
     </form>
   );
 }
 
 export function TandemFormPage() {
-  const { theme, isPreview } = usePublicTheme("language_tandem");
   const { locale } = useLocale();
   const de = locale === "de";
   return (
     <>
       <PageHeader kicker={de ? "Sprachaustausch" : "Language exchange"} title={de ? "Sprachtandem" : "Language Tandem"} sub={de ? "Finde eine passende Person und übt eure Sprachen gemeinsam." : "Find a partner and practice the languages you offer and want to learn."} />
-      {isPreview ? <p className="notice notice-info">{de ? "Theme-Vorschau" : "Theme preview"}: <strong>{theme}</strong></p> : null}
-      <CompleteForm variant={theme === "classic" ? "classic" : "steps"} />
+      <CompleteForm />
     </>
   );
 }

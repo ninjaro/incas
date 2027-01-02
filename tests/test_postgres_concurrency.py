@@ -9,7 +9,6 @@ from app.models import (
     AccessKey,
     EventRegistration,
     KaraokeSongRequest,
-    PageThemeSelection,
     PaymentTransaction,
     Post,
     db,
@@ -135,28 +134,6 @@ def test_postgres_checkout_creation_is_idempotent_under_race(app):
     assert len(set(payment_ids)) == 1
     with app.app_context():
         assert PaymentTransaction.query.count() == 1
-
-
-def test_postgres_theme_force_guard_allows_one_winner(app):
-    require_postgres(app)
-    add_key(app, "postgres-theme", ["theme_force"])
-    with app.app_context():
-        PageThemeSelection.query.filter_by(page_id="calendar").delete()
-        db.session.commit()
-    barrier = Barrier(2)
-
-    def force(theme):
-        client = unlock_client(app, "postgres-theme")
-        barrier.wait()
-        return client.post(
-            "/api/v1/admin/theme-forces",
-            json={"page": "calendar", "theme": theme},
-            headers=API_HEADERS,
-        ).status_code
-
-    with ThreadPoolExecutor(max_workers=2) as executor:
-        statuses = list(executor.map(force, ("agenda", "timeline")))
-    assert sorted(statuses) == [200, 409]
 
 
 def test_postgres_karaoke_approval_positions_are_unique(app):

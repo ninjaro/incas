@@ -365,7 +365,7 @@ def create_app(config_overrides=None):
         required_scope = {
             "/wiki": "minutes",
             "/admin/minutes": "minutes",
-            "/admin/food": "theme_review",
+            "/admin/food": "recipe_book",
         }.get(request.path.rstrip("/"))
         if required_scope:
             from app.routes.helpers.access import has_capability

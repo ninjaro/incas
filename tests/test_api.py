@@ -34,14 +34,14 @@ def register_for_event(client, slug, email="participant@example.org"):
 
 
 def test_write_requires_csrf_header(client):
-    response = client.post("/api/v1/admin/theme-votes", json={})
+    response = client.post("/api/v1/admin/posts", json={})
     assert response.status_code == 403
     assert response.get_json()["error"]["code"] == "csrf_header_missing"
 
 
 def test_admin_endpoints_require_capability(client):
     for path in (
-        "/api/v1/admin/themes",
+        "/api/v1/admin/minutes",
         "/api/v1/admin/posts",
         "/api/v1/admin/language-tandem",
         "/api/v1/admin/karaoke",
@@ -58,10 +58,10 @@ def test_unlock_expands_capabilities(client, app):
     assert "language_tandem_corrections" not in payload["capabilities"]
 
 
-def test_theme_force_implies_review(client, app):
+def test_legacy_reviewer_only_gets_recipe_access(client, app):
     payload = unlock(client, app, "force-key", ["theme_force"])
-    assert "theme_review" in payload["capabilities"]
-    assert client.get("/api/v1/admin/themes").status_code == 200
+    assert payload["capabilities"] == ["recipe_book"]
+    assert client.get("/api/v1/admin/themes").status_code == 404
 
 
 def test_blind_tandem_excludes_personal_data(client, app):
@@ -106,105 +106,16 @@ def test_corrections_require_stronger_capability(client, app):
     assert response.status_code == 403
 
 
-def test_theme_vote_and_replace(client, app):
-    unlock(client, app, "review-key", ["theme_review"])
-    first = client.post(
-        "/api/v1/admin/theme-votes",
-        json={"page": "landing", "theme": "editorial"},
-        headers=API_HEADERS,
-    )
-    assert first.status_code == 200
-    second = client.post(
-        "/api/v1/admin/theme-votes",
-        json={"page": "landing", "theme": "hero"},
-        headers=API_HEADERS,
-    )
-    assert second.status_code == 200
-    votes = second.get_json()["votes"]
-    # Re-voting replaces the previous vote instead of adding another.
-    assert votes == {"hero": 1}
-
-
-def test_theme_review_cannot_force(client, app):
-    unlock(client, app, "review-key", ["theme_review"])
-    response = client.post(
-        "/api/v1/admin/theme-forces",
-        json={"page": "landing", "theme": "editorial"},
-        headers=API_HEADERS,
-    )
-    assert response.status_code == 403
-
-
-def test_theme_force_and_cooldown(client, app):
-    unlock(client, app, "force-key", ["theme_force"])
-    first = client.post(
-        "/api/v1/admin/theme-forces",
-        json={"page": "landing", "theme": "editorial"},
-        headers=API_HEADERS,
-    )
-    assert first.status_code == 200
-
-    config = client.get("/api/v1/public/config").get_json()
-    assert config["themes"]["landing"] == "editorial"
-
-    second = client.post(
-        "/api/v1/admin/theme-forces",
-        json={"page": "landing", "theme": "hero"},
-        headers=API_HEADERS,
-    )
-    assert second.status_code == 409
-    error = second.get_json()["error"]
-    assert error["code"] == "theme_force_locked"
-    assert error["details"]["availableAt"]
-
-    # Voting is never blocked by the force lock.
-    vote = client.post(
-        "/api/v1/admin/theme-votes",
-        json={"page": "landing", "theme": "hero"},
-        headers=API_HEADERS,
-    )
-    assert vote.status_code == 200
-
-    # Other pages are not locked (the lock is per page).
-    other = client.post(
-        "/api/v1/admin/theme-forces",
-        json={"page": "calendar", "theme": "agenda"},
-        headers=API_HEADERS,
-    )
-    assert other.status_code == 200
-
-
-def test_theme_force_allowed_after_cooldown(client, app):
-    unlock(client, app, "force-key", ["theme_force"])
-    client.post(
-        "/api/v1/admin/theme-forces",
-        json={"page": "landing", "theme": "editorial"},
-        headers=API_HEADERS,
-    )
+def test_stored_layouts_ignored_without_erasing_history(client, app):
     with app.app_context():
-        selection = PageThemeSelection.query.filter_by(page_id="landing").first()
-        selection.last_forced_at = utc_now() - timedelta(hours=25)
+        db.session.add(PageThemeSelection(page_id="landing", theme_id="editorial"))
         db.session.commit()
-
-    response = client.post(
-        "/api/v1/admin/theme-forces",
-        json={"page": "landing", "theme": "hero"},
-        headers=API_HEADERS,
-    )
-    assert response.status_code == 200
-
-    audit = client.get("/api/v1/admin/theme-audit?page=landing").get_json()
-    assert len(audit["entries"]) == 2
-    assert audit["entries"][0]["newTheme"] == "hero"
-    assert audit["entries"][0]["previousTheme"] == "editorial"
-
-
-def test_invalid_theme_falls_back_to_default(client, app):
+    assert client.get("/api/v1/public/config").get_json()["themes"] == {
+        "landing": "hero", "calendar": "month", "team": "grid",
+        "language_tandem": "steps", "admin_dashboard": "compact",
+    }
     with app.app_context():
-        db.session.add(PageThemeSelection(page_id="landing", theme_id="deleted-theme"))
-        db.session.commit()
-    config = client.get("/api/v1/public/config").get_json()
-    assert config["themes"]["landing"] == "hero"
+        assert PageThemeSelection.query.filter_by(page_id="landing").one().theme_id == "editorial"
 
 
 def test_post_draft_schedule_publish(client, app):
@@ -639,6 +550,7 @@ def test_registration_permission_split(client, app):
     item = listing.get_json()["items"][0]
     assert "name" not in item and "email" not in item
     assert listing.get_json()["tier"] == "view"
+    assert client.get(f"/api/v1/admin/events/{post_id}/registrations?q=Participant").get_json()["items"] == []
     assert client.get(f"/api/v1/admin/events/{post_id}/registrations.csv").status_code == 403
     patch = client.patch(
         f"/api/v1/admin/event-registrations/1", json={"status": "approved"}, headers=API_HEADERS

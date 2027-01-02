@@ -6,7 +6,6 @@ import type {
   AccessKeyInfo,
   CreatedAccessKey,
   AdminPostsResponse,
-  AdminThemesResponse,
   CalendarResponse,
   ContactSubmission,
   ContentPageResponse,
@@ -23,7 +22,6 @@ import type {
   KaraokePublicEntry,
   KaraokeSubmission,
   Locale,
-  PageId,
   PaymentInfo,
   PostInput,
   PostTemplateInfo,
@@ -42,7 +40,6 @@ import type {
   TandemRequest,
   TandemReviewAction,
   TandemSubmission,
-  ThemeAuditEntry,
 } from "../api/types";
 import type { DataProvider } from "./DataProvider";
 import { trackKaraokeInBatches } from "./karaokeTracking";
@@ -120,29 +117,6 @@ export class ApiDataProvider implements DataProvider {
     });
   }
 
-  getAdminThemes() {
-    return http.get<AdminThemesResponse>("/admin/themes");
-  }
-
-  voteTheme(page: PageId, theme: string) {
-    return http.post<{ myVote: string; votes: Record<string, number> }>("/admin/theme-votes", {
-      page,
-      theme,
-    });
-  }
-
-  forceTheme(page: PageId, theme: string, note?: string) {
-    return http.post<{ publicTheme: string; forcedAt: string; nextChangeAt: string }>(
-      "/admin/theme-forces",
-      { page, theme, note },
-    );
-  }
-
-  getThemeAudit(page?: string) {
-    const query = page ? `?page=${encodeURIComponent(page)}` : "";
-    return http.get<{ entries: ThemeAuditEntry[] }>(`/admin/theme-audit${query}`);
-  }
-
   tutorSummary(slug: string) {
     return http.get<TutorSummary>(`/public/cafe/${encodeURIComponent(slug)}/tutors`);
   }
@@ -175,8 +149,10 @@ export class ApiDataProvider implements DataProvider {
     return http.post<AdminPost>("/admin/posts/monthly-overview", { month });
   }
 
-  getAdminPosts(params?: { status?: string; page?: number }) {
+  getAdminPosts(params?: { status?: string; page?: number; q?: string; upcoming?: boolean }) {
     const search = new URLSearchParams();
+    if (params?.q) search.set("q", params.q);
+    if (params?.upcoming) search.set("upcoming", "1");
     if (params?.status) search.set("status", params.status);
     if (params?.page) search.set("page", String(params.page));
     const query = search.toString();

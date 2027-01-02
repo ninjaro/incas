@@ -269,6 +269,7 @@ def _serialize_event_queue(post):
         "slug": post.slug,
         "title": post.display_title,
         "startsAt": serialize_utc(post.starts_at),
+        "endsAt": serialize_utc(post.ends_at),
         "capacity": post.registration_limit or 0,
         "confirmedCount": EventRegistration.query.filter_by(post_id=post.id, status=EVENT_REGISTRATION_STATUS_APPROVED).count(),
         "reservedCount": post.registration_reserved_count,
@@ -288,7 +289,7 @@ def api_admin_event_registration_queues():
         db.session.commit()
     posts = (
         Post.query
-        .filter(Post.registration_limit_enabled.is_(True))
+        .filter(Post.registration_limit_enabled.is_(True), Post.starts_at.isnot(None), Post.registration_limit > 0)
         .order_by(Post.starts_at.desc())
         .all()
     )
@@ -304,13 +305,15 @@ def api_admin_event_registrations(post_id):
     expired, _promoted = expire_waiting_payment_registrations(post_id=post.id)
     if expired:
         db.session.commit()
-    query = search_event_registrations(request.args.get("q", ""), post_id=post.id)
+    tier = _registration_admin_tier()
+    query = search_event_registrations(
+        request.args.get("q", ""), post_id=post.id, include_names=tier != "view"
+    )
     status = request.args.get("status", "").strip()
     if status:
         if status not in STATUSES:
             return validation_error({"status": "Unknown registration status."})
         query = query.filter(EventRegistration.status == status)
-    tier = _registration_admin_tier()
     return jsonify(
         {
             "event": _serialize_event_queue(post),

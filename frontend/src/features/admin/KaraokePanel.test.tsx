@@ -6,6 +6,7 @@ import { afterEach, describe, expect, it } from "vitest";
 
 import { DataProviderProvider } from "../../data/DataProviderContext";
 import { DemoDataProvider } from "../../data/DemoDataProvider";
+import { MemoryRouter } from "react-router-dom";
 import { KaraokePanel } from "./KaraokePanel";
 
 afterEach(cleanup);
@@ -15,7 +16,7 @@ describe("filtered Karaoke queue", () => {
     const user = userEvent.setup();
     const provider = new DemoDataProvider();
     await provider.unlock("demo-karaoke");
-    render(<DataProviderProvider provider={provider}><KaraokePanel /></DataProviderProvider>);
+    render(<DataProviderProvider provider={provider}><MemoryRouter><KaraokePanel /></MemoryRouter></DataProviderProvider>);
 
     await user.click(await screen.findByRole("button", { name: "approved" }));
     await screen.findByText("99 Luftballons");
