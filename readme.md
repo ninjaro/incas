@@ -39,7 +39,9 @@ builds and deploys it to GitHub Pages on every push; `ci.yml` runs type
 checking, frontend and backend tests, and all builds.
 
 Demo access keys (demo build only): `demo-admin`, `demo-review`,
-`demo-karaoke`, `demo-tandem-blind`.
+`demo-karaoke`, `demo-tandem-blind`, `demo-checkin`, `demo-forms-triage`.
+The demo uses in-memory lists. Created posts are admin-only, CSV export is
+disabled, and a reload resets changes and access.
 
 ### Regenerating site content for the demo
 
@@ -54,12 +56,12 @@ it, regenerate the committed demo snapshot:
 ## API
 
 JSON endpoints live under `/api/v1` (session, access unlock, public
-config/posts/calendar, admin themes/votes/forces, posts and templates,
+config/posts/calendar, admin posts and templates,
 language tandem, karaoke queue, social publishing, payments). Errors use a
 consistent shape:
 
 ```json
-{"error": {"code": "theme_force_locked", "message": "…", "details": {}}}
+{"error": {"code": "capability_required", "message": "…", "details": {}}}
 ```
 
 Write requests must send the `X-INCAS-Api: 1` header (CSRF protection).
@@ -114,7 +116,7 @@ python run.py
 Only the bootstrap `access_keys` credential is configured outside the
 database. In development its phrase is `dev-access-keys`. Use it once at
 `/admin` to create short-lived, scoped keys; Posts, Forms, Tandem, Karaoke,
-Themes, Payments, and Registration keys are never hardcoded.
+Recipes, Payments, and Registration keys are never hardcoded.
 
 Production must set `ACCESS_KEYS_ROOT_HASH` to the SHA-256 digest of a strong,
 unique bootstrap phrase. Do not reuse the development phrase:
@@ -123,9 +125,12 @@ unique bootstrap phrase. Do not reuse the development phrase:
 printf '%s' 'replace-with-a-long-random-phrase' | sha256sum
 ```
 
-Access keys unlock capability scopes. New scopes: `theme_review` (preview and
-vote for page themes), `theme_force` (additionally force the public theme, at
-most once per page per 24 hours), `karaoke_queue` (moderate the karaoke song
+Public layouts are fixed. The compact dashboard, header and router use the
+same section permissions. The experimental recipe book requires `recipe_book`;
+existing `theme_review` and `theme_force` grants map to that capability only.
+Historical selections, votes and audit rows are retained but no longer used.
+
+Other scopes include `karaoke_queue` (moderate the karaoke song
 queue), and the graduated tandem scopes `language_tandem_blind` /
 `language_tandem_private` / `language_tandem_corrections`. Legacy
 `language_tandem*` keys map to the closest new capabilities automatically.

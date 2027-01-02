@@ -350,7 +350,7 @@ def build_event_registration_status_context(item):
     }
 
 
-def search_event_registrations(query_text, *, post_id=None):
+def search_event_registrations(query_text, *, post_id=None, include_names=True):
     query = EventRegistration.query
 
     if post_id is not None:
@@ -361,20 +361,14 @@ def search_event_registrations(query_text, *, post_id=None):
         return query.order_by(EventRegistration.created_at.asc(), EventRegistration.id.asc())
 
     like_value = f"%{raw_query.lower()}%"
-    full_name_expr = func.lower(EventRegistration.first_name + " " + EventRegistration.last_name)
-
-    return (
-        query
-        .filter(
-            or_(
-                func.lower(EventRegistration.public_id).like(like_value),
-                func.lower(EventRegistration.first_name).like(like_value),
-                func.lower(EventRegistration.last_name).like(like_value),
-                full_name_expr.like(like_value),
-            )
-        )
-        .order_by(EventRegistration.created_at.asc(), EventRegistration.id.asc())
-    )
+    filters = [func.lower(EventRegistration.public_id).like(like_value)]
+    if include_names:
+        filters.extend([
+            func.lower(EventRegistration.first_name).like(like_value),
+            func.lower(EventRegistration.last_name).like(like_value),
+            func.lower(EventRegistration.first_name + " " + EventRegistration.last_name).like(like_value),
+        ])
+    return query.filter(or_(*filters)).order_by(EventRegistration.created_at.asc(), EventRegistration.id.asc())
 
 
 def get_event_registration_template_context(post, values, errors=None):

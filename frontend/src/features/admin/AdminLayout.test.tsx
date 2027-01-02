@@ -13,7 +13,7 @@ import { AdminLayout } from "./AdminLayout";
 afterEach(cleanup);
 
 describe("AdminLayout access controls", () => {
-  it("renders locked destinations as non-links and can explicitly lock the session", async () => {
+  it("hides locked destinations and can explicitly lock the session", async () => {
     const user = userEvent.setup();
     const provider = new DemoDataProvider();
     await provider.unlock("demo-review");
@@ -24,7 +24,7 @@ describe("AdminLayout access controls", () => {
         element: <AdminLayout />,
         children: [
           { index: true, element: <div>Dashboard content</div> },
-          { path: "themes", element: <div>Themes content</div> },
+          { path: "food", element: <div>Recipe content</div> },
         ],
       },
     ], { initialEntries: ["/admin"] });
@@ -36,8 +36,7 @@ describe("AdminLayout access controls", () => {
 
     const navigation = await screen.findByRole("navigation", { name: "Admin navigation" });
     expect(within(navigation).queryByRole("link", { name: /Posts & Events/ })).not.toBeInTheDocument();
-    expect(within(navigation).getByText("Posts & Events").closest("span")).toHaveAttribute("aria-disabled", "true");
-    expect(within(navigation).getByRole("link", { name: "Themes" })).toBeInTheDocument();
+    expect(within(navigation).getByRole("link", { name: /Recipe book/ })).toBeInTheDocument();
 
     await user.click(screen.getByRole("button", { name: "Lock admin" }));
     expect(await screen.findByText("Public home")).toBeInTheDocument();

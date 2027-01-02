@@ -13,7 +13,7 @@ describe("DemoDataProvider", () => {
   it("starts with no capabilities and rejects admin calls", async () => {
     const session = await provider.getSession();
     expect(session.capabilities).toEqual([]);
-    await expect(provider.getAdminThemes()).rejects.toMatchObject({
+    await expect(provider.getAdminPosts()).rejects.toMatchObject({
       code: "capability_required",
       status: 403,
     });
@@ -21,8 +21,10 @@ describe("DemoDataProvider", () => {
 
   it("unlocks demo keys and expands capabilities", async () => {
     const session = await provider.unlock("demo-review");
-    expect(session.capabilities).toContain("theme_review");
-    await expect(provider.getAdminThemes()).resolves.toMatchObject({ canForce: false });
+    expect(session.capabilities).toEqual(["recipe_book"]);
+    expect((await provider.getPublicConfig()).themes).toEqual({
+      landing: "hero", calendar: "month", language_tandem: "steps", team: "grid", admin_dashboard: "compact",
+    });
   });
 
   it("rejects unknown keys", async () => {
@@ -47,27 +49,6 @@ describe("DemoDataProvider", () => {
     await expect(temporary.unlock(generated.secret)).rejects.toMatchObject({
       code: "key_invalid",
     });
-  });
-
-  it("replaces a previous theme vote instead of stacking votes", async () => {
-    await provider.unlock("demo-admin");
-    await provider.voteTheme("landing", "editorial");
-    const second = await provider.voteTheme("landing", "hero");
-    expect(second.votes).toMatchObject({ editorial: 0, hero: 1 });
-  });
-
-  it("enforces the 24 hour force lock per page", async () => {
-    await provider.unlock("demo-admin");
-    await provider.forceTheme("landing", "editorial");
-    await expect(provider.forceTheme("landing", "hero")).rejects.toMatchObject({
-      code: "theme_force_locked",
-    });
-    // Other pages are unaffected.
-    await expect(provider.forceTheme("calendar", "agenda")).resolves.toMatchObject({
-      publicTheme: "agenda",
-    });
-    const config = await provider.getPublicConfig();
-    expect(config.themes.landing).toBe("editorial");
   });
 
   it("hides personal data in blind tandem mode and reveals it with the private key", async () => {
@@ -145,16 +126,6 @@ describe("DemoDataProvider", () => {
     const result = await provider.registerForEvent(trip.slug, input);
     expect(await provider.getRegistration(result.publicId)).toMatchObject({ event: { slug: trip.slug }, waitingListPosition: 1 });
     await expect(provider.registerForEvent(trip.slug, input)).rejects.toMatchObject({ code: "registration_conflict" });
-  });
-
-  it("disables retired themes and keeps votes separate from public choices", async () => {
-    await provider.unlock("demo-admin");
-    const calendar = (await provider.getAdminThemes()).pages.find(page => page.pageId === "calendar")!;
-    expect(calendar.themes.filter(theme => theme.enabled)).toHaveLength(7);
-    await expect(provider.voteTheme("calendar", "mini")).rejects.toMatchObject({ code: "invalid_theme" });
-    await expect(provider.forceTheme("calendar", "mini")).rejects.toMatchObject({ code: "invalid_theme" });
-    await provider.voteTheme("calendar", "agenda");
-    expect((await provider.getPublicConfig()).themes.calendar).toBe(calendar.defaultTheme);
   });
 
   it("simulates payments deterministically", async () => {
@@ -288,10 +259,10 @@ describe("DemoDataProvider", () => {
   it("keeps every historical demo slug resolving after repeated explicit changes", async () => {
     await provider.unlock("demo-admin");
     const event = (await provider.getPublicPosts()).events[0];
-    const admin = (await provider.getAdminPosts()).items.find(
+    const admin = (await provider.getAdminPosts({ q: event.title.full })).items.find(
       (item) => item.slug === event.slug,
     );
-    if (!admin) return;
+    if (!admin) throw Error('Missing admin post');
     const original = admin.slug;
     await provider.updatePostSlug(admin.id, `${original}-renamed`);
     await provider.updatePostSlug(admin.id, `${original}-final`);
@@ -299,4 +270,35 @@ describe("DemoDataProvider", () => {
     expect((await provider.getPublicPost(`${original}-renamed`)).slug)
       .toBe(`${original}-final`);
   });
+});
+
+it("counts the actual rows, searches at check-in and promotes in order", async () => {
+  const provider = new DemoDataProvider();
+  await provider.unlock("demo-checkin");
+  const queues = (await provider.getEventQueues()).events;
+  const breakfast = queues.find(q => q.slug.startsWith("international-breakfast"))!;
+  const rows = await provider.getEventRegistrations(breakfast.postId);
+  expect(rows.items).toHaveLength(breakfast.reservedCount);
+  expect((await provider.getEventRegistrations(breakfast.postId, { q: "alex" })).items.length).toBeGreaterThan(0);
+  expect(rows.items[0].dietPreference).toBeUndefined();
+  expect(rows.items[0].email).toBeUndefined();
+  const full = queues.find(q => q.waitingListCount === 2)!;
+  const { items } = await provider.getEventRegistrations(full.postId);
+  expect(items).toHaveLength(full.capacity + 2);
+  const [first, second] = items.filter(item => item.status === "waiting_list");
+  const result = await provider.updateEventRegistration(items[0].id!, "cancelled");
+  expect(result.promoted[0]).toMatchObject({ publicId: first.publicId, status: "waiting_payment" });
+  expect(result.event).toMatchObject({ placesRemaining: 0, waitingListCount: 1 });
+  expect((await provider.getRegistration(second.publicId)).waitingListPosition).toBe(1);
+});
+
+it("supports a second table for a represented language and enforces a full date", async () => {
+  const provider = new DemoDataProvider();
+  await provider.unlock("demo-admin");
+  const dates = await provider.tutorDates();
+  const duplicate = dates[0].tutors.find(t => !t.confirmed && t.language === "Polish")!;
+  await provider.confirmTutor(dates[0].slug, duplicate.id, true);
+  expect((await provider.tutorSummary(dates[0].slug)).languages.filter(l => l === "Polish")).toHaveLength(1);
+  const full = dates.find(d => d.tutors.filter(t => t.confirmed).length === d.limit)!;
+  await expect(provider.confirmTutor(full.slug, full.tutors.find(t => !t.confirmed)!.id, true)).rejects.toMatchObject({ code: "closed" });
 });

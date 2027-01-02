@@ -97,22 +97,63 @@ def test_tutor_dates_limits_and_retention(app, client):
         assert CafeTutor.query.count() == 0
 
 
-def test_public_variants_survive_new_sessions_but_votes_do_not_publish(app, client):
-    config = "/api/v1/public/config"
-    vote = "/api/v1/admin/theme-votes"
-    force = "/api/v1/admin/theme-forces"
-    unlock(client, app, "review", ["theme_review"])
-    before = client.get(config).get_json()["themes"]
-    choices = {"landing": "portal", "team": "spotlight", "admin_dashboard": "compact",
-               "language_tandem": "classic", "calendar": "public-grid"}
-    for page, theme in choices.items():
-        payload = {"page": page, "theme": theme}
-        assert client.post(vote, json=payload, headers=API_HEADERS).status_code == 200
-        assert client.post(force, json=payload, headers=API_HEADERS).status_code == 403
-    assert app.test_client().get(config).get_json()["themes"] == before
-    unlock(client, app, "publish", ["theme_force"])
-    for url in (vote, force):
-        assert client.post(url, json={"page": "calendar", "theme": "mini"}, headers=API_HEADERS).status_code == 422
-    for page, theme in choices.items():
-        assert client.post(force, json={"page": page, "theme": theme}, headers=API_HEADERS).status_code == 200
-    assert app.test_client().get(config).get_json()["themes"] == choices
+def test_recipe_keys_do_not_enable_layout_changes(client, app):
+    for scope in ("recipe_book", "theme_review", "theme_force"):
+        payload = unlock(client, app, "test-" + scope, [scope])
+        assert payload["capabilities"] == ["recipe_book"]
+    for path in ("theme-votes", "theme-forces"):
+        assert client.post("/api/v1/admin/" + path, json={}, headers=API_HEADERS).status_code == 404
+    assert client.get("/api/v1/admin/theme-audit").status_code == 404
+
+
+def test_all_21_drafts_are_editable_and_search_includes_later_pages(client, app):
+    unlock(client, app, "writer", ["posts"])
+    url = "/api/v1/admin/posts"
+    for i in range(21):
+        response = client.post(url, json={"title": f"PageTest {i}", "status": "draft"}, headers=API_HEADERS)
+        assert response.status_code == 201
+    params = {"q": "pagetest", "status": "draft"}
+    first = client.get(url, query_string=params).get_json()
+    last = client.get(url, query_string={**params, "page": 2}).get_json()
+    assert first["pages"] == 2 and len(first["items"]) == 20
+    assert len(last["items"]) == 1
+    draft = last["items"][0]
+    assert draft["id"] not in {post["id"] for post in first["items"]}
+    edit = url + "/" + str(draft["id"])
+    assert client.put(edit, json={"title": "Changed 21st"}, headers=API_HEADERS).status_code == 200
+    assert client.get(url, query_string={"q": "Changed 21st"}).get_json()["items"][0]["id"] == draft["id"]
+    assert client.get(url, query_string={**params, "upcoming": "1"}).get_json()["total"] == 0
+
+
+def test_cafe_template_produces_a_private_draft_with_closed_signup(client, app):
+    unlock(client, app, "writer", ["posts"])
+    template = client.post("/api/v1/admin/post-templates", headers=API_HEADERS, json={
+        "name": "Language tables", "eventKind": "cafe_lingua", "titlePattern": "Cafe",
+    }).get_json()
+    draft = client.post("/api/v1/admin/posts/from-template", headers=API_HEADERS,
+                        json={"templateId": template["id"]}).get_json()
+    assert draft["storedStatus"] == "draft" and draft["tutorLimit"] == 0
+    assert not draft["startsAt"] and not draft["durationMinutes"] and not draft["venue"]
+    assert "templateSocialSettings" in draft
+
+
+def test_queue_bounds_and_meal_details_for_authorized_users_only(client, app):
+    unlock(client, app, "organizer", ["posts"])
+    post = client.post("/api/v1/admin/posts", headers=API_HEADERS, json={
+        "title": "Breakfast", "startsAt": "2031-02-01T09:00:00Z", "status": "published",
+        "eventKind": "breakfast", "durationMinutes": 180,
+    }).get_json()
+    response = client.post(f"/api/v1/public/events/{post['slug']}/registrations", headers=API_HEADERS, json={
+        "firstName": "Test", "lastName": "Visitor", "email": "visitor@example.org",
+        "occupation": "student", "dietPreference": "vegan", "comment": "Test note",
+    })
+    assert response.status_code == 201
+    url = f"/api/v1/admin/events/{post['id']}/registrations"
+    unlock(client, app, "door", ["event_registrations_checkin"])
+    queue = client.get(url, query_string={"q": "Visitor"}).get_json()
+    assert queue["event"]["endsAt"] == "2031-02-01T12:00:00Z"
+    assert queue["items"][0]["name"] == "Test Visitor"
+    assert not {"dietPreference", "email", "comment"}.intersection(queue["items"][0])
+    unlock(client, app, "private", ["event_registrations_private"])
+    item = client.get(url).get_json()["items"][0]
+    assert item["dietPreference"] == "vegan" and item["comment"] == "Test note"

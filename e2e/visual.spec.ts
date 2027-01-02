@@ -25,10 +25,9 @@ test("public and admin visual regression matrix", async ({ page }) => {
   test.slow();
   await unlockDemoAdmin(page);
 
-  for (const theme of ["hero", "editorial", "event-first", "portal"]) {
-    await go(page, `/?previewTheme=${theme}`);
-    await snapshot(page, `landing-${theme}.png`);
-  }
+  await go(page, "/?previewTheme=portal");
+  await expect(page.locator(".landing-archive")).toBeAttached();
+  await snapshot(page, "landing-hero.png");
 
   await go(page, "/offers");
   await expect(page.locator(".board .poster")).toHaveCount(10);
@@ -38,12 +37,9 @@ test("public and admin visual regression matrix", async ({ page }) => {
   await go(page, "/about");
   await expect(page.locator(".about-topic-preview .section-card")).toHaveCount(3);
   await snapshot(page, "about-overview.png");
-  await go(page, "/about/team?previewTheme=grid");
+  await go(page, "/about/team?previewTheme=spotlight");
   await expect(page.locator(".team-hero .photo-tape")).toBeVisible();
   await snapshot(page, "team-grid.png");
-  await go(page, "/about/team?previewTheme=spotlight");
-  await expect(page.locator(".team-spotlight-row").first()).toBeVisible();
-  await snapshot(page, "team-spotlight.png");
   await go(page, "/offers/international-weekend");
   await expect(page.locator(".content-page")).toBeVisible();
   await snapshot(page, "offer-detail.png");
@@ -51,10 +47,9 @@ test("public and admin visual regression matrix", async ({ page }) => {
   await expect(page.locator(".contact-options a")).toHaveCount(3);
   await snapshot(page, "contact-hub.png");
 
-  for (const theme of ["month", "public-grid", "agenda", "timeline", "board", "cards", "table"]) {
-    await go(page, `/calendar?previewTheme=${theme}`);
-    await snapshot(page, `calendar-${theme}.png`);
-  }
+  await go(page, "/calendar?previewTheme=agenda");
+  await expect(page.locator(".cal-grid")).toBeVisible();
+  await snapshot(page, "calendar-month.png");
 
   await go(page, "/calendar");
   await page.locator(".cal-chip[data-type=trip]").first().click();
@@ -68,7 +63,7 @@ test("public and admin visual regression matrix", async ({ page }) => {
 
   await go(page, "/admin");
   await snapshot(page, "admin-dashboard.png");
-  for (const route of ["posts", "registrations", "forms", "tandem", "themes"]) {
+  for (const route of ["posts", "registrations", "forms", "tandem", "minutes", "cafe-tutors"]) {
     await go(page, `/admin/${route}`);
     await snapshot(page, `admin-${route}.png`);
   }

@@ -39,8 +39,7 @@ ACCESS_LABELS = {
     "language_tandem_corrections": "Tandem Corrections",
     "forms": "Forms",
     "access_keys": "Access Keys",
-    "theme_review": "Theme Review and Voting",
-    "theme_force": "Theme Force",
+    "recipe_book": "Recipe book (Experimental)",
     "karaoke_queue": "Karaoke Queue",
 }
 
@@ -79,8 +78,10 @@ SCOPE_CAPABILITIES = {
         "language_tandem_corrections",
     },
     "access_keys": {"access_keys"},
-    "theme_review": {"theme_review"},
-    "theme_force": {"theme_review", "theme_force"},
+    "recipe_book": {"recipe_book"},
+    # Keep existing keys and active sessions valid without rewriting stored scopes.
+    "theme_review": {"recipe_book"},
+    "theme_force": {"recipe_book"},
     "karaoke_queue": {"karaoke_queue"},
 }
 
@@ -245,7 +246,7 @@ def resolve_access_grant_by_phrase(phrase):
         )
         if matches:
             return {
-                "scopes": [scope for scope in item.scopes_list if scope in ACCESS_LABELS],
+                "scopes": [scope for scope in item.scopes_list if scope in SCOPE_CAPABILITIES],
                 "expires_at": item.expires_at,
                 "key_id": item.id,
             }

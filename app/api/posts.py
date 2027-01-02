@@ -5,7 +5,7 @@ from flask import jsonify, request
 from sqlalchemy.exc import IntegrityError
 
 from app.api import api_bp, api_error, get_json_body, require_capability, validation_error
-from app.datetime_utils import parse_iso_to_utc, serialize_utc
+from app.datetime_utils import parse_iso_to_utc, serialize_utc, utc_now
 from app.event_kinds import get_event_kind
 from app.models import (
     POST_STATUS_DRAFT,
@@ -307,7 +307,14 @@ def api_admin_posts():
     except (TypeError, ValueError):
         page, per_page = 1, 20
 
-    pagination = query.order_by(Post.created_at.desc()).paginate(
+    title = request.args.get("q", "").strip()
+    if title:
+        query = query.filter(Post.title.icontains(title, autoescape=True))
+    if request.args.get("upcoming") == "1":
+        query = query.filter(Post.starts_at >= utc_now()).order_by(Post.starts_at, Post.id)
+    else:
+        query = query.order_by(Post.created_at.desc(), Post.id.desc())
+    pagination = query.paginate(
         page=page, per_page=per_page, error_out=False
     )
     return jsonify(

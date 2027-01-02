@@ -1,3 +1,4 @@
+import { useSearchParams } from "react-router-dom";
 import { useState, type DragEvent } from "react";
 
 import type { KaraokeAction, KaraokeAdminEntry, KaraokeStatus } from "../../api/types";
@@ -107,7 +108,8 @@ export function KaraokePanel() {
   const [notice, setNotice] = useState<string | null>(null);
   const [confirmCancel, setConfirmCancel] = useState<KaraokeAdminEntry | null>(null);
   const [dragId, setDragId] = useState<number | null>(null);
-  const [eventSlug, setEventSlug] = useState("");
+  const [params] = useSearchParams();
+  const [eventSlug, setEventSlug] = useState(params.get("event") ?? "");
 
   const overview = useAsync(() => data.getAdminKaraoke(), [data]);
   const activeEvent = eventSlug
@@ -205,7 +207,7 @@ export function KaraokePanel() {
           {de ? "Wünsche" : "Requests"}
         </button>
         <button type="button" role="tab" aria-selected={tab === "audit"} onClick={() => setTab("audit")}>
-          {de ? "Protokoll" : "Audit"}
+          {de ? "Protokoll aller Abende" : "Audit · all events"}
         </button>
       </div>
       {notice ? <p className="notice notice-bad">{notice}</p> : null}
@@ -214,8 +216,8 @@ export function KaraokePanel() {
       ) : (
         <>
           <div className="admin-filterbar">
-            <label><span className="sr-only">{de ? "Karaoke-Event" : "Karaoke event"}</span><select aria-label={de ? "Karaoke-Event" : "Karaoke event"} value={activeEvent} onChange={(event) => setEventSlug(event.target.value)}>
-              {(overview.data?.events ?? []).map((event) => <option key={event.slug} value={event.slug}>{event.title} ({event.startsAt?.slice(0, 10)})</option>)}
+            <label><span className="sr-only">{de ? "Karaoke-Event" : "Karaoke event"}</span><select aria-label={de ? "Karaoke-Event" : "Karaoke event"} value={activeEvent} onChange={(event) => { setEventSlug(event.target.value); setFilter("all"); }}>
+              {(overview.data?.events ?? []).map((event) => <option key={event.slug} value={event.slug}>{event.startsAt?.slice(0, 10)} · {event.title}</option>)}
             </select></label>
             <div className="filter-buttons" role="group" aria-label={de ? "Status der Wünsche" : "Request status"}>{STATUS_FILTERS.map((status) => (
               <button

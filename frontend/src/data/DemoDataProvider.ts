@@ -23,7 +23,6 @@ import type {
   KaraokeStatus,
   KaraokeSubmission,
   Locale,
-  PageId,
   PaymentInfo,
   PostInput,
   PostTemplateInfo,
@@ -37,10 +36,8 @@ import type {
   TandemMatch,
   TandemRequest,
   TandemReviewAction,
-  ThemeAuditEntry,
 } from "../api/types";
 import siteSnapshot from "../content/site.generated.json";
-import { PAGE_THEMES, resolveTheme } from "../features/themes/registry";
 import { ApiError } from "../api/client";
 import type { DataProvider } from "./DataProvider";
 import { KARAOKE_TRACKING_BATCH_SIZE, trackKaraokeInBatches } from "./karaokeTracking";
@@ -74,8 +71,7 @@ const CAPABILITY_LABELS: Record<string, string> = {
   forms_triage: "Forms (Triage)",
   forms_full: "Forms (Full Details)",
   access_keys: "Access Keys",
-  theme_review: "Theme Review and Voting",
-  theme_force: "Theme Force",
+  recipe_book: "Recipe book (Experimental)",
   karaoke_queue: "Karaoke Queue",
   language_tandem_blind: "Tandem Matching (Blind)",
   language_tandem_private: "Tandem Contact Details",
@@ -114,13 +110,6 @@ export class DemoDataProvider implements DataProvider {
   private templates: PostTemplateInfo[] = [...demoTemplates];
   private karaoke: KaraokeAdminEntry[];
 
-  private publicThemes: Record<string, string> = Object.fromEntries(
-    Object.entries(PAGE_THEMES).map(([pageId, page]) => [pageId, page.defaultTheme]),
-  );
-  private votes: Record<string, Record<string, number>> = {};
-  private myVotes: Record<string, string> = {};
-  private lastForcedAt: Record<string, string> = {};
-  private themeAudit: ThemeAuditEntry[] = [];
   private payments: PaymentInfo[] = [];
   private paymentRegistrations: Record<string, string> = {};
   private registrations: RegistrationRecord[] = [];
@@ -145,15 +134,41 @@ export class DemoDataProvider implements DataProvider {
       ...entry, postId: this.events.indexOf(karaoke) + 1, eventSlug: karaoke.slug, eventTitle: karaoke.title.full,
     })) : [];
 
+    // Leave the nearest trip open for signup; the next one demonstrates promotion.
+    const fullTrip = this.events.filter(event => event.isLive && event.eventKind === "trip")[1];
+    for (const event of this.events) {
+      const queue = event.registration;
+      if (!queue) continue;
+      const reserved = event === fullTrip ? queue.capacity : queue.reservedCount;
+      const waiting = event === fullTrip ? 2 : 0;
+      for (let i = 0; i < reserved + waiting; i++) {
+        const firstName = ["Alex", "Sam", "Noor", "Kim"][i % 4];
+        const lastName = "Example " + (i + 1);
+        const id = this.nextId++;
+        const publicId = "APP-DEMO" + id;
+        const now = new Date().toISOString();
+        const status = i >= reserved ? "waiting_list" : i < queue.confirmedCount ? "approved" : "waiting_payment";
+        this.registrations.push({
+          id, publicId, firstName, lastName, name: firstName + " " + lastName, email: "guest-" + id + "@example.org",
+          occupation: "Student", dietPreference: event.eventKind === "breakfast" ? ["vegan", "vegetarian", "omnivore"][i % 3] : "",
+          status, statusLabel: status.replaceAll("_", " "), waitingListPosition: i >= reserved ? i - reserved + 1 : null,
+          event: { slug: event.slug, title: event.title.full, startsAt: event.startsAt, capacity: queue.capacity,
+            placesRemaining: queue.capacity - reserved, priceCents: queue.priceCents, isDeposit: queue.isDeposit },
+          payment: null, paymentExpiresAt: null, trackingPath: "/registrations/" + publicId, createdAt: now, updatedAt: now,
+        });
+      }
+    }
+
     if (seedTutors) {
-      const [first, second] = this.cafeDates();
+      const [first, second, , full] = this.cafeDates();
       const seed = (date: TutorDate, languages: string[], confirmed: number) => {
         this.tutors.set(date.slug, languages.map((language, index) => ({
           id: this.nextId++, language, email: `table-${index + 1}@example.org`, confirmed: index < confirmed,
         })));
       };
-      if (first) seed(first, ["Polish", "Italian", "Japanese", "English", "Arabic"], 4);
+      if (first) seed(first, ["Polish", "Italian", "Japanese", "English", "Arabic", "Polish"], 4);
       if (second) seed(second, ["French", "German"], 2);
+      if (full) seed(full, ["Dutch", "German", "French", "Arabic", "Italian", "Polish", "Japanese"], full.limit);
     }
   }
 
@@ -191,7 +206,6 @@ export class DemoDataProvider implements DataProvider {
       }
       generated.scopes.forEach((scope) => capabilities.add(scope));
     }
-    if (capabilities.has("theme_force")) capabilities.add("theme_review");
     // Broad scopes expand to their fine-grained capabilities (mirrors the
     // server's SCOPE_CAPABILITIES supersets).
     if (capabilities.has("event_registrations")) {
@@ -207,6 +221,8 @@ export class DemoDataProvider implements DataProvider {
       capabilities.add("forms_full");
     }
     if (capabilities.has("forms_full")) capabilities.add("forms_triage");
+    if (capabilities.has("language_tandem_corrections")) capabilities.add("language_tandem_private");
+    if (capabilities.has("language_tandem_private")) capabilities.add("language_tandem_blind");
     this.capabilities = capabilities;
   }
 
@@ -260,8 +276,13 @@ export class DemoDataProvider implements DataProvider {
       candidate.status = event.registration?.priceCents ? "waiting_payment" : "approved";
       candidate.statusLabel = candidate.status.replaceAll("_", " ");
       candidate.waitingListPosition = null;
+      candidate.paymentExpiresAt = candidate.status === "waiting_payment" ? new Date(Date.now() + 20 * 60_000).toISOString() : null;
       candidate.updatedAt = new Date().toISOString();
       promoted.push(candidate);
+    }
+    let position = 0;
+    for (const entry of this.registrations) {
+      if (entry.event.slug === event.slug) entry.waitingListPosition = entry.status === "waiting_list" ? ++position : null;
     }
     return promoted;
   }
@@ -327,7 +348,7 @@ export class DemoDataProvider implements DataProvider {
 
   async getPublicConfig() {
     return {
-      themes: Object.fromEntries(Object.entries(this.publicThemes).map(([id, value]) => [id, resolveTheme(id as PageId, value)])),
+      themes: { landing: "hero", calendar: "month", language_tandem: "steps", team: "grid", admin_dashboard: "compact" },
       integrations: {
         payment: { provider: "mock", isSimulated: true },
         social: { mode: "mock", isSimulated: true },
@@ -377,85 +398,6 @@ export class DemoDataProvider implements DataProvider {
       return Number(parts.year) === year && Number(parts.month) === month;
     });
     return { year, month, events: events.map(event => this.publicEvent(event)) };
-  }
-
-  async getAdminThemes() {
-    this.require("theme_review");
-    const pages = Object.entries(PAGE_THEMES).map(([pageId, page]) => ({
-      pageId: pageId as PageId,
-      name: page.name,
-      defaultTheme: page.defaultTheme,
-      publicTheme: resolveTheme(pageId as PageId, this.publicThemes[pageId]),
-      myVote: this.myVotes[pageId] ?? null,
-      forceLock: this.forceLock(pageId),
-      themes: Object.entries(page.themes).map(([themeId, theme]) => ({
-        themeId,
-        name: theme.name,
-        description: theme.description,
-        enabled: theme.enabled !== false,
-        isDefault: themeId === page.defaultTheme,
-        votes: this.votes[pageId]?.[themeId] ?? 0,
-      })),
-    }));
-    return { pages, canForce: this.capabilities.has("theme_force") };
-  }
-
-  private forceLock(pageId: string) {
-    const last = this.lastForcedAt[pageId];
-    if (!last) return { isLocked: false, lockedUntil: null };
-    const until = new Date(new Date(last).getTime() + 24 * 3600 * 1000);
-    const isLocked = until.getTime() > Date.now();
-    return {
-      isLocked,
-      lockedUntil: isLocked ? until.toISOString() : null,
-      lastForcedAt: last,
-    };
-  }
-
-  async voteTheme(page: PageId, theme: string) {
-    this.require("theme_review");
-    if (resolveTheme(page, theme) !== theme) throw new DemoError("invalid_theme", "Theme unavailable.", 422);
-    const previous = this.myVotes[page];
-    const pageVotes = (this.votes[page] ??= {});
-    if (previous) pageVotes[previous] = Math.max((pageVotes[previous] ?? 1) - 1, 0);
-    pageVotes[theme] = (pageVotes[theme] ?? 0) + 1;
-    this.myVotes[page] = theme;
-    return { myVote: theme, votes: { ...pageVotes } };
-  }
-
-  async forceTheme(page: PageId, theme: string, note?: string) {
-    this.require("theme_force");
-    if (resolveTheme(page, theme) !== theme) throw new DemoError("invalid_theme", "Theme unavailable.", 422);
-    const lock = this.forceLock(page);
-    if (lock.isLocked) {
-      throw new DemoError("theme_force_locked", "This page theme cannot be changed yet.", 409, {
-        availableAt: lock.lockedUntil,
-      });
-    }
-    const now = new Date().toISOString();
-    this.themeAudit.unshift({
-      pageId: page,
-      previousTheme: this.publicThemes[page],
-      newTheme: theme,
-      action: "force",
-      actor: "demo-session",
-      note: note ?? "",
-      createdAt: now,
-    });
-    this.publicThemes[page] = theme;
-    this.lastForcedAt[page] = now;
-    return {
-      publicTheme: theme,
-      forcedAt: now,
-      nextChangeAt: new Date(Date.now() + 24 * 3600 * 1000).toISOString(),
-    };
-  }
-
-  async getThemeAudit(page?: string) {
-    this.require("theme_review");
-    return {
-      entries: page ? this.themeAudit.filter((entry) => entry.pageId === page) : this.themeAudit,
-    };
   }
 
   private minutes: MeetingMinute[] = [{
@@ -542,12 +484,17 @@ export class DemoDataProvider implements DataProvider {
     return post;
   }
 
-  async getAdminPosts(params?: { status?: string; page?: number }) {
+  async getAdminPosts(params?: { status?: string; page?: number; q?: string; upcoming?: boolean }) {
     this.require("posts");
-    const items = params?.status
-      ? this.adminPosts.filter((post) => post.status === params.status)
-      : this.adminPosts;
-    return { items, page: 1, perPage: 50, total: items.length, pages: 1 };
+    const q = params?.q?.trim().toLowerCase();
+    const items = this.adminPosts.filter(post =>
+      (!params?.status || post.status === params.status)
+      && (!q || post.title.toLowerCase().includes(q))
+      && (!params?.upcoming || (post.startsAt && Date.parse(post.startsAt) >= Date.now())));
+    if (params?.upcoming) items.sort((a, b) => Date.parse(a.startsAt!) - Date.parse(b.startsAt!));
+    const page = params?.page ?? 1;
+    const perPage = 20;
+    return { items: items.slice((page - 1) * perPage, page * perPage), page, perPage, total: items.length, pages: Math.ceil(items.length / perPage) };
   }
 
   async getAdminPost(id: number) {
@@ -675,6 +622,9 @@ export class DemoDataProvider implements DataProvider {
       }
       this.postSlugRedirects.set(oldSlug, normalized);
       post.slug = normalized;
+      for (const item of this.registrations) {
+        if (item.event.slug === oldSlug) item.event.slug = normalized;
+      }
       const publicPost = [...this.events, ...demoPosts].find(
         (entry) => entry.slug === oldSlug,
       );
@@ -1391,15 +1341,14 @@ export class DemoDataProvider implements DataProvider {
   private queueSummary(event: PublicPost): EventQueueSummary {
     const registration = event.registration!;
     const items = this.registrations.filter((item) => item.event.slug === event.slug);
-    const dynamicReserved = items.filter((item) => ["approved", "waiting_payment"].includes(item.status)).length;
-    const reservedCount = registration.reservedCount + dynamicReserved;
+    const reservedCount = items.filter((item) => ["approved", "waiting_payment"].includes(item.status)).length;
     return {
       postId: this.events.indexOf(event) + 1, slug: event.slug, title: event.title.full,
-      startsAt: event.startsAt, capacity: registration.capacity,
-      confirmedCount: registration.confirmedCount + items.filter((item) => item.status === "approved").length,
+      startsAt: event.startsAt, endsAt: event.endsAt, capacity: registration.capacity,
+      confirmedCount: items.filter((item) => item.status === "approved").length,
       reservedCount,
-      waitingListCount: registration.waitingListCount + items.filter((item) => item.status === "waiting_list").length,
-      nonCancelledCount: registration.nonCancelledCount + items.filter((item) => item.status !== "cancelled").length,
+      waitingListCount: items.filter((item) => item.status === "waiting_list").length,
+      nonCancelledCount: items.filter((item) => ["approved", "waiting_payment", "waiting_list"].includes(item.status)).length,
       placesRemaining: Math.max(registration.capacity - reservedCount, 0), priceCents: registration.priceCents,
       isDeposit: registration.isDeposit,
     };
@@ -1420,7 +1369,7 @@ export class DemoDataProvider implements DataProvider {
     const items = this.registrations.filter((item) =>
       item.event.slug === event.slug
       && (!params?.status || item.status === params.status)
-      && (!query || `${item.publicId} ${canSeePrivate ? item.name : ""}`.toLocaleLowerCase().includes(query)),
+      && (!query || `${item.publicId} ${canSeePrivate || canCheckIn ? item.name : ""}`.toLocaleLowerCase().includes(query)),
     );
     return {
       event: this.queueSummary(event),
@@ -1474,7 +1423,7 @@ export class DemoDataProvider implements DataProvider {
     const released = ["approved", "waiting_payment"].includes(previous)
       && !["approved", "waiting_payment"].includes(status);
     const reopened = previous === "cancelled" && status === "waiting_list";
-    const promoted = released || reopened ? this.promoteRegistrationWaitingList(event) : [];
+    const promoted = released || reopened || previous === "waiting_list" ? this.promoteRegistrationWaitingList(event) : [];
     return { item, promoted, event: this.queueSummary(event) };
   }
 

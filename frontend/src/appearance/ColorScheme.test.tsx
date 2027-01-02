@@ -101,7 +101,8 @@ describe("admin localisation", () => {
     expect(await screen.findByRole("navigation", { name: "Admin-Navigation" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Beiträge & Events" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Admin sperren" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Dunkles Design" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Dunkles Design" })).not.toBeInTheDocument();
+    await userEvent.click(screen.getByText("Mein Zugang"));
     expect(screen.getByText("Zugangsschlüssel", { selector: ".badge" })).toBeInTheDocument();
   });
 });
