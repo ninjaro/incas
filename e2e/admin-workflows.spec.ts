@@ -45,10 +45,11 @@ test("minutes guard title, text, file changes and clear private drafts on lock",
   const dialog = page.getByRole("alertdialog");
   await title.fill("Working notes");
   await page.getByRole("link", { name: "Dashboard" }).click();
-  await expect(dialog).toBeVisible();
+  await expect(dialog.getByRole("button", { name: "Discard", exact: true })).toBeFocused();
   await page.keyboard.press("Escape");
+  await expect(dialog).toHaveCount(0);
   await expect(title).toHaveValue("Working notes");
-  await page.getByRole("button", { name: "Cancel" }).click();
+  await page.locator(".wiki-main-card").getByRole("button", { name: "Cancel" }).click();
   await dialog.getByText("Discard", { exact: true }).click();
   await page.getByRole("button", { name: "New minutes" }).click();
   await body.fill("Private agenda");
@@ -65,8 +66,9 @@ test("minutes guard title, text, file changes and clear private drafts on lock",
     name: "sample.pdf", mimeType: "application/pdf", buffer: Buffer.from("%PDF-1.4"),
   });
   await page.getByRole("link", { name: "Dashboard" }).click();
-  await expect(dialog).toBeVisible();
+  await expect(dialog.getByRole("button", { name: "Discard", exact: true })).toBeFocused();
   await page.keyboard.press("Escape");
+  await expect(dialog).toHaveCount(0);
   await body.fill("Must disappear");
   await page.getByRole("button", { name: "Lock admin" }).click();
   await expect(page.locator(".admin-shell")).toHaveCount(0);
@@ -148,9 +150,13 @@ test("post defaults, manual overrides and a clean new draft on a narrow screen",
   await page.setViewportSize({ width: 390, height: 844 });
   await unlockDemoAdmin(page);
   await page.goto("/#/admin/posts");
+  await page.locator("tbody tr").first().waitFor();
+  await page.setViewportSize({ width: 320, height: 760 });
+  await expect(page.locator("body")).toHaveJSProperty("scrollWidth", 320);
   await page.getByRole("button", { name: "Next", exact: true }).click();
   await page.getByRole("button", { name: "Edit", exact: true }).first().click();
   await expect(page.getByLabel("URL slug")).toBeVisible();
+  await page.setViewportSize({ width: 390, height: 844 });
   await expect(page.getByRole("button", { name: "New post" })).toHaveCount(0);
   await page.getByRole("button", { name: "Close", exact: true }).click();
   await page.getByRole("button", { name: "New post" }).click();

@@ -1557,6 +1557,8 @@ a {
 }
 
 .admin-shell { overflow-wrap: anywhere; }
+/* Keep absolute screen-reader headings inside the horizontally scrolling table. */
+.admin-shell .table th { position: relative; }
 .admin-content:only-child { grid-column: 1 / -1; }
 .admin-login { max-width: 28rem; margin: 0 auto; }
 .admin-shell :is(.admin-login h1, .queue-title, .admin-next h2, .tutor-date h2) {
